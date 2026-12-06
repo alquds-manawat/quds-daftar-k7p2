@@ -1,6 +1,6 @@
 /* محل القدس — دفتر الأواجل: service worker
    network-first so a new ledger shows up immediately; cache is the offline fallback. */
-var CACHE = 'quds-daftar-v2';
+var CACHE = 'quds-daftar-v3';
 var CORE = ['./', './index.html', './manifest.json', './daftar.json', './/quds-hub/2-icon-192.png', './/quds-hub/3-icon-512.png'];
 
 self.addEventListener('install', function (e) {
