@@ -1,0 +1,382 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر الأواجل — محل القدس</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1722">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الأواجل">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="/quds-hub/5-apple-touch-icon.png">
+<link rel="icon" href="/quds-hub/1-favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/quds-hub/2-icon-192.png">
+<style>
+html, body { margin: 0; min-height: 100%; background: #0f1722; }
+.df-root {
+    font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #0f1722; color: #eef2f6; max-width: 560px; margin: 0 auto;
+    min-height: 100vh; display: flex; flex-direction: column;
+}
+.df-header {
+    text-align: center; padding: 26px 16px 16px;
+    background: linear-gradient(160deg, #16222f 0%, #0f1722 100%);
+    border-bottom: 1px solid #22303f;
+}
+.df-logo {
+    width: 84px; height: 84px; margin: 0 auto 12px;
+    border-radius: 50%; overflow: hidden; background: #0f1722;
+    display: flex; align-items: center; justify-content: center;
+}
+.df-logo img { display: block; width: 104px; height: 104px; flex: 0 0 auto; }
+.df-header h1 { font-size: 24px; font-weight: 900; color: #fff; margin: 0; }
+.df-sub { font-size: 15px; color: #d4a437; font-weight: 800; margin-top: 5px; }
+.df-date { font-size: 12.5px; color: #8fa4b8; margin-top: 7px; }
+.df-search {
+    position: sticky; top: 0; z-index: 30;
+    padding: 10px 14px 8px; background: rgba(15,23,34,.97);
+    border-bottom: 1px solid #22303f;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.df-search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: #16222f; border: 1.5px solid #2a3a4c; border-radius: 14px;
+    padding: 0 12px; height: 44px;
+}
+.df-search-box:focus-within { border-color: #d4a437; }
+.df-search-ico { color: #d4a437; flex: 0 0 auto; }
+.df-search-input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: #eef2f6; font-family: inherit; font-size: 15px; font-weight: 600;
+    padding: 10px 0; -webkit-appearance: none; appearance: none;
+}
+.df-search-input::placeholder { color: #6f8598; font-weight: 600; }
+.df-search-input::-webkit-search-cancel-button { display: none; }
+.df-search-clear {
+    flex: 0 0 auto; border: none; background: #22303f; color: #c7d4e0;
+    width: 24px; height: 24px; border-radius: 50%; font-size: 12px; line-height: 1;
+    cursor: pointer; padding: 0; font-family: inherit;
+}
+.df-search-count { font-size: 12px; color: #8fa4b8; padding: 8px 16px 0; }
+.df-search-count[hidden] { display: none; }
+.df-no-match { text-align: center; color: #8fa4b8; font-size: 14px; padding: 26px 18px; }
+.df-no-match[hidden] { display: none; }
+.df-summary {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    padding: 14px 14px 0;
+}
+.df-sum {
+    background: #16222f; border: 1px solid #2a3a4c; border-radius: 14px;
+    padding: 9px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+}
+.df-sum span { font-size: 11.5px; color: #8fa4b8; }
+.df-sum b { font-size: 15px; font-weight: 800; color: #dfe8f1; }
+.df-sum-key { border-color: #6b5420; background: linear-gradient(160deg, #241f12, #1a1810); }
+.df-sum-key b { color: #e8b04b; }
+.df-section-title {
+    font-size: 12.5px; color: #7d92a6; font-weight: 700; letter-spacing: .2px;
+    padding: 18px 16px 0;
+}
+.df-list { padding: 10px 14px 6px; display: flex; flex-direction: column; gap: 12px; }
+.df-card {
+    background: #16222f; border: 1px solid #2a3a4c; border-radius: 18px;
+    padding: 13px 15px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+}
+.df-card.settled { background: #131d27; border-color: #22303f; opacity: .78; }
+.df-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.df-name { font-size: 16.5px; font-weight: 800; color: #fff; }
+.df-card.settled .df-name { color: #c3d0dc; }
+.df-chip {
+    display: inline-block; font-size: 10.5px; font-weight: 800; color: #0f2a18;
+    background: #6ecf92; border-radius: 999px; padding: 2px 8px; margin-inline-start: 7px;
+    vertical-align: middle;
+}
+.df-total { font-size: 21px; font-weight: 900; color: #e8b04b; white-space: nowrap; }
+.df-card.settled .df-total { color: #7f8f9e; }
+.df-total .df-cur { font-size: 12px; font-weight: 700; color: #cbb07a; margin-inline-start: 4px; }
+.df-card.settled .df-total .df-cur { color: #6e8296; }
+.df-meta { font-size: 11.5px; color: #8fa4b8; margin-top: 5px; }
+.df-entries { list-style: none; margin: 10px 0 0; padding: 9px 0 0; border-top: 1px solid #22303f; }
+.df-entries li {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 6px 0;
+}
+.df-entry-main { min-width: 0; }
+.df-day { display: block; font-size: 10.5px; color: #7d92a6; font-weight: 700; }
+.df-note { display: block; font-size: 12.5px; color: #b9c8d6; line-height: 1.6; margin-top: 2px; }
+.df-entry-amt { text-align: left; flex: 0 0 auto; }
+.df-amt { display: block; font-size: 14px; font-weight: 800; color: #dfe8f1; white-space: nowrap; }
+.df-paid { display: block; font-size: 10.5px; color: #8fa4b8; white-space: nowrap; margin-top: 1px; }
+.df-shop-card {
+    margin: 18px 14px 6px; background: #201a2b; border: 1px solid #4b3a63;
+    border-radius: 16px; padding: 12px 15px;
+}
+.df-shop-title { font-size: 11.5px; font-weight: 800; color: #c3a9e6; }
+.df-shop-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.df-shop-name { font-size: 15px; font-weight: 800; color: #fff; }
+.df-shop-amt { font-size: 18px; font-weight: 900; color: #c3a9e6; white-space: nowrap; }
+.df-shop-note { font-size: 11.5px; color: #a99cbb; line-height: 1.7; margin-top: 6px; }
+.df-lock { padding: 44px 22px 30px; text-align: center; }
+.df-lock h2 { font-size: 18px; font-weight: 800; color: #fff; margin: 20px 0 6px; }
+.df-lock p { font-size: 13px; color: #8fa4b8; margin: 0 0 16px; line-height: 1.7; }
+.df-pin {
+  width: 100%; max-width: 300px; text-align: center; letter-spacing: 2px;
+  direction: ltr;
+  font-family: inherit; font-size: 18px; font-weight: 700; color: #fff;
+  background: #16222f; border: 1.5px solid #2a3a4c; border-radius: 14px;
+  padding: 12px 12px; outline: none;
+}
+.df-pin:focus { border-color: #d4a437; }
+.df-unlock {
+  display: block; margin: 14px auto 0; font-family: inherit; font-size: 15px; font-weight: 800;
+  padding: 12px 30px; border-radius: 999px; border: 1px solid #d9a53b; cursor: pointer;
+  background: linear-gradient(160deg,#f0c15a,#c8912a); color: #1a1206;
+}
+.df-lock-err { color: #ff9b9b; font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 18px; }
+.df-empty, .df-error { text-align: center; color: #8fa4b8; font-size: 14px; padding: 26px 18px; }
+.df-install-wrap { text-align: center; padding: 16px 16px 6px; }
+.df-install-btn {
+    font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    padding: 11px 20px; border-radius: 999px; border: 1px solid #d9a53b;
+    background: linear-gradient(160deg, #f0c15a, #c8912a); color: #1a1206;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.df-install-btn:active { transform: translateY(1px); }
+.df-brand { text-align: center; color: #5f7386; font-size: 12px; padding: 20px 18px 30px; margin-top: auto; }
+</style>
+</head><body><div class="df-root">
+<div class="df-lock" id="dfLock">
+  <div class="df-logo"><img src="/quds-hub/2-icon-192.png" alt="شعار محل القدس" width="104" height="104"></div>
+  <h1>محل القدس</h1>
+  <div class="df-sub">دفتر الأواجل</div>
+  <h2>ادخل كلمة السر</h2>
+  <p>الصفحة دي فيها بيانات خاصة بالمحل.</p>
+  <input id="dfPin" class="df-pin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="كلمة السر">
+  <button id="dfUnlock" class="df-unlock" type="button">فتح</button>
+  <div class="df-lock-err" id="dfLockErr"></div>
+</div>
+<div id="dfApp" hidden>
+<header class="df-header">
+  <div class="df-logo"><img src="/quds-hub/2-icon-192.png" alt="شعار محل القدس" width="104" height="104"></div>
+  <h1>محل القدس</h1>
+  <div class="df-sub">دفتر الأواجل</div>
+  <div class="df-date" id="dfDate"></div>
+</header>
+<div class="df-search" id="dfSearchWrap">
+  <div class="df-search-box">
+    <svg class="df-search-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20.5 20.5l-3.9-3.9"></path></svg>
+    <input id="dfSearch" class="df-search-input" type="search" placeholder="ابحث بالاسم…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="ابحث بالاسم">
+    <button id="dfSearchClear" class="df-search-clear" type="button" hidden aria-label="مسح البحث">✕</button>
+  </div>
+</div>
+<div class="df-search-count" id="dfSearchCount" hidden></div>
+<div class="df-summary" id="dfSummary" hidden></div>
+<div class="df-section-title" id="dfListTitle" hidden>الأواجل — الأكبر الأول</div>
+<main class="df-list" id="dfList"></main>
+<div class="df-empty" id="dfEmpty" hidden>مفيش أواجل مسجّلة</div>
+<div class="df-no-match" id="dfNoMatch" hidden>مفيش اسم بالبحث ده</div>
+<div class="df-error" id="dfError" hidden>مش قادر أحمّل الدفتر. افتح الصفحة تاني وانت متصل بالنت.</div>
+<div id="dfShop"></div>
+<div class="df-install-wrap"><button id="installBtn" class="df-install-btn" hidden type="button">ثبّت على الشاشة</button></div>
+<footer class="df-brand">محل القدس © 2026</footer>
+</div>
+</div>
+<script>
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function fmt(n){ try { return new Intl.NumberFormat('en-US').format(Math.round(Number(n)||0)); } catch(e){ return String(n); } }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function dateLabel(d){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||''));
+  if(!m) return '';
+  return 'حساب يوم ' + Number(m[3]) + ' ' + AR_MONTHS[Number(m[2])-1] + ' ' + m[1];
+}
+function money(n){ return fmt(n) + ' ج.م'; }
+
+/* ---- بحث بالاسم ---- */
+function normName(s){
+  return String(s == null ? '' : s)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+}
+var ALL = [], Q = '';
+function paintList(){
+  var list = document.getElementById('dfList');
+  var countEl = document.getElementById('dfSearchCount');
+  var noMatch = document.getElementById('dfNoMatch');
+  var tokens = normName(Q).split(' ').filter(Boolean);
+  var shown = ALL.filter(function(p){
+    if(!tokens.length) return true;
+    var n = normName(p.name);
+    for(var i=0;i<tokens.length;i++){ if(n.indexOf(tokens[i]) < 0) return false; }
+    return true;
+  });
+  list.innerHTML = shown.map(cardHtml).join('');
+  if(tokens.length){
+    countEl.hidden = !shown.length;
+    countEl.textContent = shown.length ? (fmt(shown.length) + ' من ' + fmt(ALL.length) + ' اسم') : '';
+    noMatch.hidden = shown.length > 0;
+  } else {
+    countEl.hidden = true;
+    noMatch.hidden = true;
+  }
+}
+
+function summaryHtml(t){
+  if(!t) return '';
+  var cells = [
+    ['إجمالي الأجل', fmt(t.total), ''],
+    ['المدفوع', fmt(t.paid), ''],
+    ['الفاضل', fmt(t.remaining), ' df-sum-key'],
+    ['عدد الأسماء', fmt(t.names), '']
+  ];
+  return cells.map(function(c){
+    return '<div class="df-sum' + c[2] + '"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>';
+  }).join('');
+}
+
+function entriesHtml(entries){
+  if(!entries || !entries.length) return '';
+  var rows = entries.map(function(e){
+    var note = e.note ? '<span class="df-note">' + esc(e.note) + '</span>' : '';
+    var day = e.day ? '<span class="df-day">' + esc(e.day) + '</span>' : '';
+    var paid = (e.paid !== undefined && e.paid !== null) ? '<span class="df-paid">مدفوع ' + fmt(e.paid) + '</span>' : '';
+    return '<li><div class="df-entry-main">' + day + note + '</div>' +
+           '<div class="df-entry-amt"><span class="df-amt">' + fmt(e.amount) + '</span>' + paid + '</div></li>';
+  }).join('');
+  return '<ul class="df-entries">' + rows + '</ul>';
+}
+
+function cardHtml(p){
+  var settled = !(Number(p.remaining) > 0);
+  var chip = settled ? '<span class="df-chip">مسدد</span>' : '';
+  var meta = '';
+  if(p.total !== undefined && p.paid !== undefined){
+    meta = '<div class="df-meta">مدفوع ' + fmt(p.paid) + ' من ' + fmt(p.total) + ' ج.م</div>';
+  }
+  return '<article class="df-card' + (settled ? ' settled' : '') + '">' +
+    '<div class="df-card-top"><div class="df-name">' + esc(p.name) + chip + '</div>' +
+    '<div class="df-total">' + fmt(p.remaining) + '<span class="df-cur">ج.م</span></div></div>' +
+    meta + entriesHtml(p.entries) + '</article>';
+}
+
+function shopHtml(list){
+  if(!list || !list.length) return '';
+  var rows = list.map(function(s){
+    return '<div class="df-shop-row"><span class="df-shop-name">' + esc(s.name) + '</span>' +
+           '<span class="df-shop-amt">' + money(s.credit) + '</span></div>' +
+           (s.note ? '<div class="df-shop-note">' + esc(s.note) + '</div>' : '');
+  }).join('');
+  return '<div class="df-shop-card"><div class="df-shop-title">المحل عليه (مش من ضمن أواجل العملاء)</div>' + rows + '</div>';
+}
+
+function render(data){
+  document.getElementById('dfDate').textContent = dateLabel(data && data.date);
+  var sum = document.getElementById('dfSummary');
+  var sh = summaryHtml(data && data.totals);
+  if(sh){ sum.innerHTML = sh; sum.hidden = false; }
+
+  var people = ((data && data.people) || []).slice();
+  people.sort(function(a,b){
+    var ra = Number(a.remaining) || 0, rb = Number(b.remaining) || 0;
+    var sa = ra > 0 ? 1 : 0, sb = rb > 0 ? 1 : 0;
+    if(sa !== sb) return sb - sa;            // unsettled first
+    if(ra !== rb) return rb - ra;            // biggest balance first
+    return String(a.name).localeCompare(String(b.name), 'ar');
+  });
+
+  ALL = people;
+  if(!people.length){ document.getElementById('dfEmpty').hidden = false; return; }
+  document.getElementById('dfListTitle').hidden = false;
+  document.getElementById('dfShop').innerHTML = shopHtml(data && data.shopOwesCustomers);
+  paintList();
+}
+
+var BLOB = null;
+function b64buf(str){
+  var bin = atob(String(str||''));
+  var u = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++){ u[i] = bin.charCodeAt(i); }
+  return u;
+}
+function loadBlob(){
+  if(BLOB){ return Promise.resolve(BLOB); }
+  return fetch('daftar.json', { cache: 'no-store' }).then(function(r){
+    if(!r.ok) throw new Error('blob ' + r.status);
+    return r.json();
+  }).then(function(b){ BLOB = b; return b; });
+}
+function decryptWith(pin){
+  var enc = new TextEncoder();
+  return loadBlob().then(function(blob){
+    return crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']).then(function(km){
+      return crypto.subtle.deriveKey(
+        { name:'PBKDF2', salt: b64buf(blob.salt), iterations: blob.iter, hash:'SHA-256' },
+        km, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+    }).then(function(key){
+      return crypto.subtle.decrypt({ name:'AES-GCM', iv: b64buf(blob.iv) }, key, b64buf(blob.ciphertext));
+    });
+  }).then(function(buf){
+    return JSON.parse(new TextDecoder().decode(buf));
+  });
+}
+function showApp(data){
+  document.getElementById('dfLock').hidden = true;
+  document.getElementById('dfApp').hidden = false;
+  render(data);
+}
+function tryPin(){
+  var inp = document.getElementById('dfPin');
+  var err = document.getElementById('dfLockErr');
+  var pin = (inp && inp.value ? inp.value : '').trim();
+  err.textContent = '';
+  if(!pin){ err.textContent = 'اكتب كلمة السر الأول'; return; }
+  decryptWith(pin).then(function(data){
+    try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); } catch(e){}
+    showApp(data);
+  }).catch(function(){
+    if(inp){ inp.value = ''; inp.focus(); }
+    err.textContent = 'كلمة السر غلط، جرّب تاني';
+  });
+}
+window.__installEvt = null;
+addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.__installEvt = e;
+  var b = document.getElementById('installBtn'); if(b){ b.hidden = false; } });
+addEventListener('appinstalled', function(){ var b = document.getElementById('installBtn');
+  if(b){ b.textContent = 'تم التثبيت'; setTimeout(function(){ b.hidden = true; }, 2500); } });
+document.addEventListener('DOMContentLoaded', function(){
+  var b = document.getElementById('installBtn');
+  if(b){ b.addEventListener('click', function(){ var e = window.__installEvt; if(!e){ return; }
+    e.prompt(); if(e.userChoice){ e.userChoice.then(function(){ window.__installEvt = null; }); } }); }
+  var sb = document.getElementById('dfSearch');
+  var sc = document.getElementById('dfSearchClear');
+  if(sb){
+    sb.addEventListener('input', function(){
+      Q = sb.value;
+      if(sc){ sc.hidden = !Q; }
+      paintList();
+    });
+    sb.addEventListener('keydown', function(ev){
+      if(ev.key === 'Escape'){ sb.value = ''; Q = ''; if(sc){ sc.hidden = true; } paintList(); }
+    });
+  }
+  if(sc){
+    sc.addEventListener('click', function(){
+      if(sb){ sb.value = ''; sb.focus(); }
+      Q = ''; sc.hidden = true; paintList();
+    });
+  }
+  var inp = document.getElementById('dfPin');
+  var ub = document.getElementById('dfUnlock');
+  if(ub){ ub.addEventListener('click', tryPin); }
+  if(inp){ inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ tryPin(); } }); inp.focus(); }
+  var saved = null;
+  try { saved = sessionStorage.getItem('df_unlocked'); } catch(e){}
+  if(saved){ try { showApp(JSON.parse(saved)); } catch(e){ saved = null; } }
+});
+if('serviceWorker' in navigator){ addEventListener('load', function(){
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function(){}); }); }
+</script>
+</body></html>
