@@ -144,6 +144,39 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
 }
 .df-install-btn:active { transform: translateY(1px); }
 .df-brand { text-align: center; color: #5f7386; font-size: 12px; padding: 20px 18px 30px; margin-top: auto; }
+
+/* ---- فتح بالبصمة ---- */
+.df-bio-wrap { margin: 6px 0 4px; }
+.df-bio-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+  padding: 13px 26px; border-radius: 999px; border: 1px solid #d9a53b;
+  background: linear-gradient(160deg,#f0c15a,#c8912a); color: #1a1206;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.df-bio-btn:active { transform: translateY(1px); }
+.df-bio-btn[disabled] { opacity: .55; }
+.df-bio-or { font-size: 12px; color: #6f8496; margin: 14px 0 8px; }
+.df-bio-off { margin-top: 20px; }
+.df-bio-off button {
+  font-family: inherit; font-size: 12.5px; color: #7d8fa2; background: none;
+  border: 0; border-bottom: 1px dashed #3a4a5c; padding: 2px 0; cursor: pointer;
+}
+.df-bio-banner {
+  margin: 16px 16px 0; padding: 14px 14px 10px; border-radius: 14px;
+  background: #14202c; border: 1px solid #2a3a4c; text-align: center;
+}
+.df-bio-banner p { margin: 0 0 12px; font-size: 13.5px; color: #cfe0ee; line-height: 1.75; }
+.df-bio-banner .df-bio-go {
+  font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+  padding: 10px 22px; border-radius: 999px; border: 1px solid #d9a53b;
+  background: linear-gradient(160deg,#f0c15a,#c8912a); color: #1a1206;
+}
+.df-bio-banner .df-bio-later {
+  font-family: inherit; font-size: 12.5px; color: #7d8fa2; background: none;
+  border: 0; padding: 10px 10px; cursor: pointer;
+}
+.df-bio-msg { font-size: 12.5px; color: #9fb3c6; margin-top: 8px; line-height: 1.7; min-height: 0; }
 </style>
 </head><body><div class="df-root">
 <div class="df-lock" id="dfLock">
@@ -152,9 +185,17 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
   <div class="df-sub">دفتر الأواجل</div>
   <h2>ادخل كلمة السر</h2>
   <p>الصفحة دي فيها بيانات خاصة بالمحل.</p>
+  <div class="df-bio-wrap" id="dfBioWrap" hidden>
+    <button id="dfBioBtn" class="df-bio-btn" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3.4c-2.4 0-4.6 1-6.2 2.6"></path><path d="M18.4 6.2A8.9 8.9 0 0 0 12 3.4"></path><path d="M3.9 9.6A9 9 0 0 0 3.4 12c0 2.2.4 4.1 1.2 5.8"></path><path d="M20.6 12c0 2.7-.5 5.1-1.5 7.1"></path><path d="M8.2 20.4c-1-1.9-1.6-4.2-1.6-6.7 0-3 2.4-5.4 5.4-5.4s5.4 2.4 5.4 5.4c0 2.5-.3 4.8-1 6.9"></path><path d="M12 10.8c-1.5 0-2.7 1.2-2.7 2.7 0 2.1.3 3.9.9 5.5"></path><path d="M12 16.6v-2.7"></path></svg>
+      افتح بالبصمة
+    </button>
+    <div class="df-bio-or">أو اكتب كلمة السر تحت</div>
+  </div>
   <input id="dfPin" class="df-pin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="كلمة السر">
   <button id="dfUnlock" class="df-unlock" type="button">فتح</button>
   <div class="df-lock-err" id="dfLockErr"></div>
+  <div class="df-bio-off" id="dfBioOff" hidden><button id="dfBioOffBtn" type="button">شيل البصمة من التليفون ده</button></div>
 </div>
 <div id="dfApp" hidden>
 <header class="df-header">
@@ -163,6 +204,12 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
   <div class="df-sub">دفتر الأواجل</div>
   <div class="df-date" id="dfDate"></div>
 </header>
+<div class="df-bio-banner" id="dfBioBanner" hidden>
+  <p>تحب تفتح الدفتر ببصمة صباعك من المرة الجاية، بدل ما تكتب كلمة السر كل مرة؟</p>
+  <button class="df-bio-go" id="dfBioGo" type="button">شغّل فتح البصمة</button>
+  <button class="df-bio-later" id="dfBioLater" type="button">مش دلوقتي</button>
+  <div class="df-bio-msg" id="dfBioMsg"></div>
+</div>
 <div class="df-search" id="dfSearchWrap">
   <div class="df-search-box">
     <svg class="df-search-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20.5 20.5l-3.9-3.9"></path></svg>
@@ -336,10 +383,191 @@ function tryPin(){
   decryptWith(pin).then(function(data){
     try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); } catch(e){}
     showApp(data);
+    bioAfterPassphraseUnlock(pin);
   }).catch(function(){
     if(inp){ inp.value = ''; inp.focus(); }
     err.textContent = 'كلمة السر غلط، جرّب تاني';
   });
+}
+/* ================= فتح بالبصمة (WebAuthn PRF) =================
+   البصمة بتفتح مفتاح تشفير محلي بيلفّ حوالين كلمة السر.
+   ملف daftar.json وتشفيره زي ما هما؛ كلمة السر بتفضل شغالة لوحدها في أي وقت. */
+var BIO_KEY='df_bio_v1', BIO_PWC='df_bio_pwchk', BIO_INFO='quds-daftar-bio-v1';
+var BIO_PASS=null;
+function bioB64(u8){ var s='',i; for(i=0;i<u8.length;i++){ s+=String.fromCharCode(u8[i]); } return btoa(s); }
+function bioUnb64(str){ var bin=atob(String(str||'')), i, u=new Uint8Array(bin.length); for(i=0;i<bin.length;i++){ u[i]=bin.charCodeAt(i); } return u; }
+function bioRand(n){ return crypto.getRandomValues(new Uint8Array(n)); }
+function bioApiOk(){
+  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create
+            && navigator.credentials.get && crypto.subtle && crypto.subtle.deriveKey);
+}
+function bioRead(){ try{ return JSON.parse(localStorage.getItem(BIO_KEY)||'null'); }catch(e){ return null; } }
+function bioSave(o){ try{ localStorage.setItem(BIO_KEY, JSON.stringify(o)); return true; }catch(e){ return false; } }
+function bioClear(){ try{ localStorage.removeItem(BIO_KEY); localStorage.removeItem(BIO_PWC); }catch(e){} }
+function bioPrf(ext){
+  try{
+    var p = ext && ext.prf;
+    if(!p || !p.results || !p.results.first) return null;
+    return new Uint8Array(p.results.first);
+  }catch(e){ return null; }
+}
+function bioWrapKey(prfBytes, saltBytes){
+  return crypto.subtle.importKey('raw', prfBytes, 'HKDF', false, ['deriveKey']).then(function(km){
+    return crypto.subtle.deriveKey(
+      { name:'HKDF', hash:'SHA-256', salt: saltBytes, info: new TextEncoder().encode(BIO_INFO) },
+      km, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+  });
+}
+function bioPwCheck(pass, saltB64){
+  var salt = bioUnb64(saltB64), msg = new TextEncoder().encode(String(pass));
+  var buf = new Uint8Array(salt.length + msg.length);
+  buf.set(salt, 0); buf.set(msg, salt.length);
+  return crypto.subtle.digest('SHA-256', buf).then(function(d){ return bioB64(new Uint8Array(d)); });
+}
+function bioAssert(credIdBytes, prfSaltBytes){
+  return navigator.credentials.get({ publicKey:{
+    challenge: bioRand(32),
+    allowCredentials: [{ type:'public-key', id: credIdBytes }],
+    userVerification: 'required',
+    timeout: 60000,
+    extensions: { prf:{ eval:{ first: prfSaltBytes } } }
+  }}).then(function(res){
+    var prf = bioPrf(res && res.getClientExtensionResults && res.getClientExtensionResults());
+    if(!prf) throw new Error('no-prf');
+    return prf;
+  });
+}
+function bioUnwrap(prf, blob){
+  return bioWrapKey(prf, bioUnb64(blob.hkdfSalt)).then(function(key){
+    return crypto.subtle.decrypt({ name:'AES-GCM', iv: bioUnb64(blob.iv) }, key, bioUnb64(blob.ct));
+  }).then(function(buf){ return new TextDecoder().decode(buf); });
+}
+function bioSetLockUi(){
+  var armed = !!(bioRead() && bioApiOk());
+  var wrap = document.getElementById('dfBioWrap'), off = document.getElementById('dfBioOff');
+  if(wrap){ wrap.hidden = !armed; }
+  if(off){ off.hidden = !armed; }
+}
+function bioLockMsg(msg){ var e=document.getElementById('dfLockErr'); if(e){ e.textContent = msg || ''; } }
+function bioUnlock(){
+  var blob = bioRead();
+  if(!blob){ bioSetLockUi(); return; }
+  var btn = document.getElementById('dfBioBtn');
+  if(btn){ btn.disabled = true; }
+  bioLockMsg('');
+  bioAssert(bioUnb64(blob.credId), bioUnb64(blob.prfSalt)).then(function(prf){
+    return bioUnwrap(prf, blob).then(function(pass){
+      return decryptWith(pass).then(function(data){
+        BIO_PASS = pass;
+        try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); } catch(e){}
+        showApp(data);
+        bioAfterUnlock();
+      }, function(){
+        bioClear(); bioSetLockUi();
+        var e = new Error('stale'); e.stale = true; throw e;
+      });
+    });
+  }).then(function(){}, function(e){
+    if(e && e.stale){ bioLockMsg('كلمة السر اتغيرت. اكتبها مرة واحدة، وبعدها شغّل البصمة تاني.'); }
+    else if(e && e.name === 'NotAllowedError'){ bioLockMsg('البصمة اتلغت. جرّب تاني، أو اكتب كلمة السر.'); }
+    else if(e && (e.message === 'no-prf' || e.name === 'NotSupportedError')){ bioLockMsg('البصمة مش راجعة من التليفون ده. اكتب كلمة السر.'); }
+    else { bioLockMsg('البصمة مامشيتش. اكتب كلمة السر.'); }
+  }).then(function(){ if(btn){ btn.disabled = false; } });
+}
+function bioArm(pass){
+  if(!bioApiOk()){ throw new Error('unsupported'); }
+  var prfSalt = bioRand(32), hkdfSalt = bioRand(32), iv = bioRand(12);
+  var prev = bioRead();
+  var uid = (prev && prev.uid) ? bioUnb64(prev.uid) : bioRand(16);
+  return navigator.credentials.create({ publicKey:{
+    challenge: bioRand(32),
+    rp: { name: 'دفتر الأواجل' },
+    user: { id: uid, name: 'daftar', displayName: 'دفتر الأواجل' },
+    pubKeyCredParams: [{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }],
+    authenticatorSelection: { authenticatorAttachment:'platform', residentKey:'preferred', userVerification:'required' },
+    attestation: 'none',
+    timeout: 60000,
+    extensions: { prf:{ eval:{ first: prfSalt } } }
+  }}).then(function(cred){
+    if(!cred || !cred.rawId) throw new Error('no-cred');
+    var credId = new Uint8Array(cred.rawId);
+    var prf = bioPrf(cred.getClientExtensionResults && cred.getClientExtensionResults());
+    return (prf ? Promise.resolve(prf) : bioAssert(credId, prfSalt)).then(function(p){
+      return bioWrapKey(p, hkdfSalt).then(function(key){
+        return crypto.subtle.encrypt({ name:'AES-GCM', iv: iv }, key, new TextEncoder().encode(String(pass)));
+      }).then(function(ct){
+        var pwSalt = bioRand(16);
+        return bioPwCheck(pass, bioB64(pwSalt)).then(function(chk){
+          var rec = { v:1, credId: bioB64(credId), prfSalt: bioB64(prfSalt), hkdfSalt: bioB64(hkdfSalt),
+                      iv: bioB64(iv), ct: bioB64(new Uint8Array(ct)), uid: bioB64(uid),
+                      pwSalt: bioB64(pwSalt), at: Date.now() };
+          return { rec: rec, prf: p, chk: chk };
+        });
+      });
+    });
+  }).then(function(built){
+    /* فحص ذاتي: نفك البصمة ونجرب نفتح الدفتر بيها قبل ما نقول تم */
+    return bioUnwrap(built.prf, built.rec).then(function(back){
+      if(back !== String(pass)) throw new Error('self-check');
+      return decryptWith(back).then(function(){
+        if(!bioSave(built.rec)) throw new Error('store');
+        try { localStorage.setItem(BIO_PWC, built.chk); } catch(e){}
+        return true;
+      });
+    });
+  });
+}
+function bioAfterPassphraseUnlock(pass){
+  BIO_PASS = pass;
+  var blob = bioRead(), chk = null;
+  if(!blob){ bioAfterUnlock(); return; }
+  try { chk = localStorage.getItem(BIO_PWC); } catch(e){}
+  if(!chk){ bioAfterUnlock(); return; }
+  bioPwCheck(pass, blob.pwSalt).then(function(now){
+    if(now !== chk){ bioClear(); }   /* كلمة السر اتغيرت: البصمة القديمة بقت مش صالحة */
+    bioAfterUnlock();
+  }, function(){ bioAfterUnlock(); });
+}
+function bioAfterUnlock(){
+  bioSetLockUi();
+  var banner = document.getElementById('dfBioBanner');
+  if(!banner) return;
+  var msg = document.getElementById('dfBioMsg');
+  if(msg){ msg.textContent = ''; }
+  if(bioRead() || !bioApiOk() || !BIO_PASS || banner.getAttribute('data-off') === '1'){ banner.hidden = true; return; }
+  banner.hidden = false;
+}
+function bioGo(){
+  var msg = document.getElementById('dfBioMsg'), go = document.getElementById('dfBioGo');
+  if(go){ go.disabled = true; }
+  if(msg){ msg.textContent = 'بص على حساس البصمة.'; }
+  Promise.resolve().then(function(){ return bioArm(BIO_PASS); }).then(function(){
+    if(msg){ msg.textContent = 'تم. من المرة الجاية افتح بالبصمة.'; }
+    bioSetLockUi();
+    setTimeout(function(){ var b=document.getElementById('dfBioBanner'); if(b){ b.hidden = true; } }, 2600);
+  }, function(e){
+    if(!msg) return;
+    if(e && e.name === 'NotAllowedError'){ msg.textContent = 'ماحصلش تأكيد البصمة. جرّب تاني وقت ما تحب.'; }
+    else if(e && (e.message === 'no-prf' || e.message === 'unsupported' || e.name === 'NotSupportedError')){
+      msg.textContent = 'التليفون أو المتصفح ده مش بيرجّع مفتاح البصمة اللي محتاجينه، فسيبنا كلمة السر زي ما هي.';
+    }
+    else { msg.textContent = 'مامشيش. جرّب تاني وقت ما تحب.'; }
+  }).then(function(){ if(go){ go.disabled = false; } });
+}
+function bioOff(){
+  if(!confirm('تشيل فتح البصمة من التليفون ده؟ كلمة السر هتفضل زي ما هي.')) return;
+  bioClear();
+  bioSetLockUi();
+  bioLockMsg('اتشالت. هتفتح بكلمة السر من دلوقتي.');
+  var b=document.getElementById('dfBioBanner'); if(b){ b.hidden = true; }
+}
+function bioInit(){
+  bioSetLockUi();
+  var b=document.getElementById('dfBioBtn'); if(b){ b.addEventListener('click', bioUnlock); }
+  var o=document.getElementById('dfBioOffBtn'); if(o){ o.addEventListener('click', bioOff); }
+  var g=document.getElementById('dfBioGo'); if(g){ g.addEventListener('click', bioGo); }
+  var l=document.getElementById('dfBioLater');
+  if(l){ l.addEventListener('click', function(){ var bn=document.getElementById('dfBioBanner'); if(bn){ bn.setAttribute('data-off','1'); bn.hidden = true; } }); }
 }
 window.__installEvt = null;
 addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.__installEvt = e;
@@ -368,6 +596,7 @@ document.addEventListener('DOMContentLoaded', function(){
       Q = ''; sc.hidden = true; paintList();
     });
   }
+  bioInit();
   var inp = document.getElementById('dfPin');
   var ub = document.getElementById('dfUnlock');
   if(ub){ ub.addEventListener('click', tryPin); }
