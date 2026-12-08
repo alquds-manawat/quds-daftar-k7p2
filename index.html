@@ -376,6 +376,9 @@ function showApp(data){
   /* مشاركة رقم الأجل مع صفحة اليومية على نفس الدومين (بتقراه من localStorage) */
   try {
     var t = (data && data.totals) || {};
+    var prev = null;
+    try { prev = JSON.parse(localStorage.getItem('df_ledger_summary') || 'null'); } catch (e0) {}
+    if (prev && prev.date && data && data.date && String(prev.date) > String(data.date)) { return; }
     localStorage.setItem('df_ledger_summary', JSON.stringify({
       remaining: Number(t.remaining) || 0,
       total: Number(t.total) || 0,
