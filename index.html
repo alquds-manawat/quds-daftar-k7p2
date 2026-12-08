@@ -373,6 +373,17 @@ function showApp(data){
   document.getElementById('dfLock').hidden = true;
   document.getElementById('dfApp').hidden = false;
   render(data);
+  /* مشاركة رقم الأجل مع صفحة اليومية على نفس الدومين (بتقراه من localStorage) */
+  try {
+    var t = (data && data.totals) || {};
+    localStorage.setItem('df_ledger_summary', JSON.stringify({
+      remaining: Number(t.remaining) || 0,
+      total: Number(t.total) || 0,
+      names: Number(t.names) || 0,
+      date: (data && data.date) || '',
+      at: Date.now()
+    }));
+  } catch (e) {}
 }
 function tryPin(){
   var inp = document.getElementById('dfPin');
