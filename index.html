@@ -177,12 +177,15 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
   border: 0; padding: 10px 10px; cursor: pointer;
 }
 .df-bio-msg { font-size: 12.5px; color: #9fb3c6; margin-top: 8px; line-height: 1.7; min-height: 0; }
+.df-build { font-size: 11.5px; color: #7b8fa3; margin-top: 4px; letter-spacing: .2px; }
+.df-peek { font-size: 12.5px; color: #8fa6ba; margin: 8px 0 2px; cursor: pointer; user-select: none; text-decoration: underline; }
 </style>
 </head><body><div class="df-root">
 <div class="df-lock" id="dfLock">
   <div class="df-logo"><img src="/quds-hub/2-icon-192.png" alt="شعار محل القدس" width="104" height="104"></div>
   <h1>محل القدس</h1>
   <div class="df-sub">دفتر الأواجل</div>
+  <div class="df-build" id="dfBuildLock"></div>
   <h2>ادخل كلمة السر</h2>
   <p>الصفحة دي فيها بيانات خاصة بالمحل.</p>
   <div class="df-bio-wrap" id="dfBioWrap" hidden>
@@ -193,6 +196,7 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
     <div class="df-bio-or">أو اكتب كلمة السر تحت</div>
   </div>
   <input id="dfPin" class="df-pin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="كلمة السر">
+  <div class="df-peek" id="dfPeek" role="button" tabindex="0">ورّي كلمة السر</div>
   <button id="dfUnlock" class="df-unlock" type="button">فتح</button>
   <div class="df-lock-err" id="dfLockErr"></div>
   <div class="df-bio-off" id="dfBioOff" hidden><button id="dfBioOffBtn" type="button">شيل البصمة من التليفون ده</button></div>
@@ -203,6 +207,7 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
   <h1>محل القدس</h1>
   <div class="df-sub">دفتر الأواجل</div>
   <div class="df-date" id="dfDate"></div>
+  <div class="df-build" id="dfBuild"></div>
 </header>
 <div class="df-bio-banner" id="dfBioBanner" hidden>
   <p>تحب تفتح الدفتر ببصمة صباعك من المرة الجاية، بدل ما تكتب كلمة السر كل مرة؟</p>
@@ -342,22 +347,32 @@ function render(data){
 }
 
 var BLOB = null;
+var BUILD = 'نسخة 10 ديسمبر 2026 — 3:25 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
   for(var i=0;i<bin.length;i++){ u[i] = bin.charCodeAt(i); }
   return u;
 }
-function loadBlob(){
-  if(BLOB){ return Promise.resolve(BLOB); }
-  return fetch('daftar.json', { cache: 'no-store' }).then(function(r){
-    if(!r.ok) throw new Error('blob ' + r.status);
-    return r.json();
-  }).then(function(b){ BLOB = b; return b; });
+function blobUrl(){
+  /* كل مرة لينك مختلف عشان مفيش كاش من المتصفح ولا من سيرفر جيت هب */
+  return 'daftar.json?v=' + Date.now() + '.' + Math.random().toString(36).slice(2, 7);
 }
-function decryptWith(pin){
+function loadBlob(force){
+  if(BLOB && !force){ return Promise.resolve(BLOB); }
+  return fetch(blobUrl(), { cache: 'no-store' }).then(function(r){
+    if(!r.ok) throw new Error('net ' + r.status);
+    return r.text();
+  }).then(function(txt){
+    var b;
+    try { b = JSON.parse(txt); } catch(e){ throw new Error('net badjson'); }
+    if(!b || !b.ciphertext || !b.salt || !b.iv){ throw new Error('net badblob'); }
+    BLOB = b; return b;
+  });
+}
+function decryptWith(pin, force){
   var enc = new TextEncoder();
-  return loadBlob().then(function(blob){
+  return loadBlob(force).then(function(blob){
     return crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']).then(function(km){
       return crypto.subtle.deriveKey(
         { name:'PBKDF2', salt: b64buf(blob.salt), iterations: blob.iter, hash:'SHA-256' },
@@ -397,13 +412,23 @@ function tryPin(){
   var pin = (inp && inp.value ? inp.value : '').trim();
   err.textContent = '';
   if(!pin){ err.textContent = 'اكتب كلمة السر الأول'; return; }
-  decryptWith(pin).then(function(data){
+  err.textContent = 'بيفتح...';
+  decryptWith(pin).catch(function(){
+    /* محاولة تانية بجلب جديد، لو المرة الأولى جابت نسخة قديمة من الكاش */
+    return decryptWith(pin, true);
+  }).then(function(data){
+    err.textContent = '';
     try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
     showApp(data);
     bioAfterPassphraseUnlock(pin);
-  }).catch(function(){
-    if(inp){ inp.value = ''; inp.focus(); }
-    err.textContent = 'كلمة السر غلط، جرّب تاني';
+  }).catch(function(e){
+    var m = String((e && e.message) || e || '');
+    if(m.indexOf('net') === 0 || m.indexOf('Failed') >= 0 || m.indexOf('fetch') >= 0){
+      err.textContent = 'مش قادر أجيب بيانات الدفتر من النت (' + m + ')، جرّب تاني';
+    } else {
+      if(inp){ inp.value = ''; inp.focus(); }
+      err.textContent = 'كلمة السر غلط، جرّب تاني (كتبت ' + pin.length + ' حرف)';
+    }
   });
 }
 /* ================= فتح بالبصمة (WebAuthn PRF) =================
@@ -616,6 +641,19 @@ document.addEventListener('DOMContentLoaded', function(){
   bioInit();
   var inp = document.getElementById('dfPin');
   var ub = document.getElementById('dfUnlock');
+  var bl1 = document.getElementById('dfBuildLock'), bl2 = document.getElementById('dfBuild');
+  if(bl1){ bl1.textContent = BUILD; }
+  if(bl2){ bl2.textContent = BUILD; }
+  var pk = document.getElementById('dfPeek');
+  if(pk && inp){
+    var togglePeek = function(){
+      var shown = inp.type === 'text';
+      inp.type = shown ? 'password' : 'text';
+      pk.textContent = shown ? 'ورّي كلمة السر' : 'خبّي كلمة السر';
+    };
+    pk.addEventListener('click', togglePeek);
+    pk.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); togglePeek(); } });
+  }
   if(ub){ ub.addEventListener('click', tryPin); }
   if(inp){ inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ tryPin(); } }); inp.focus(); }
   var saved = null, sfp = null;
@@ -627,7 +665,21 @@ document.addEventListener('DOMContentLoaded', function(){
     }).catch(function(){ try { showApp(JSON.parse(saved)); } catch(e){ dropCached(); } });
   } else if(saved){ dropCached(); }
 });
-if('serviceWorker' in navigator){ addEventListener('load', function(){
-  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function(){}); }); }
+/* مفيش service worker خلاص: كان بيرجّع نسخة قديمة من daftar.json لما النت يتعب،
+   والنتيجة كانت «كلمة السر غلط» وهو بيكتب السر الصح. بنشيل أي واحد متسجل وبنمسح الكاش. */
+if('serviceWorker' in navigator){
+  addEventListener('load', function(){
+    try {
+      navigator.serviceWorker.getRegistrations().then(function(rs){
+        rs.forEach(function(r){ try { r.unregister(); } catch(e){} });
+      }).catch(function(){});
+    } catch(e){}
+    try {
+      if(window.caches && caches.keys){
+        caches.keys().then(function(ks){ ks.forEach(function(k){ try { caches.delete(k); } catch(e){} }); }).catch(function(){});
+      }
+    } catch(e){}
+  });
+}
 </script>
 </body></html>
