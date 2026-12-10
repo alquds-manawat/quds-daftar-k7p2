@@ -177,7 +177,7 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
   border: 0; padding: 10px 10px; cursor: pointer;
 }
 .df-bio-msg { font-size: 12.5px; color: #9fb3c6; margin-top: 8px; line-height: 1.7; min-height: 0; }
-.df-build { font-size: 11.5px; color: #7b8fa3; margin-top: 4px; letter-spacing: .2px; }
+.df-build { font-size: 13px; color: #b9cadb; margin-top: 6px; letter-spacing: .2px; font-weight: 600; }
 .df-peek { font-size: 12.5px; color: #8fa6ba; margin: 8px 0 2px; cursor: pointer; user-select: none; text-decoration: underline; }
 </style>
 </head><body><div class="df-root">
@@ -195,7 +195,7 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
     </button>
     <div class="df-bio-or">أو اكتب كلمة السر تحت</div>
   </div>
-  <input id="dfPin" class="df-pin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="كلمة السر">
+  <input id="dfPin" class="df-pin" type="password" autocomplete="webauthn" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="كلمة السر">
   <div class="df-peek" id="dfPeek" role="button" tabindex="0">ورّي كلمة السر</div>
   <button id="dfUnlock" class="df-unlock" type="button">فتح</button>
   <div class="df-lock-err" id="dfLockErr"></div>
@@ -347,7 +347,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 10 ديسمبر 2026 — 3:25 ص';
+var BUILD = 'نسخة 10 ديسمبر 2026 — 3:35 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -497,7 +497,14 @@ function bioUnlock(){
   var btn = document.getElementById('dfBioBtn');
   if(btn){ btn.disabled = true; }
   bioLockMsg('');
-  bioAssert(bioUnb64(blob.credId), bioUnb64(blob.prfSalt)).then(function(prf){
+  var tryAssert = function(){ return bioAssert(bioUnb64(blob.credId), bioUnb64(blob.prfSalt)); };
+  tryAssert().catch(function(e){
+    /* لو طلب البصمة في الخانة لسه شغال، بنستنى لحظة ونجرب تاني */
+    if(e && (e.name === 'InvalidStateError' || /pending|already/i.test(String((e && e.message) || '')))){
+      return new Promise(function(r){ setTimeout(r, 700); }).then(tryAssert);
+    }
+    throw e;
+  }).then(function(prf){
     return bioUnwrap(prf, blob).then(function(pass){
       return decryptWith(pass).then(function(data){
         BIO_PASS = pass;
@@ -515,6 +522,43 @@ function bioUnlock(){
     else if(e && (e.message === 'no-prf' || e.name === 'NotSupportedError')){ bioLockMsg('البصمة مش راجعة من التليفون ده. اكتب كلمة السر.'); }
     else { bioLockMsg('البصمة مامشيتش. اكتب كلمة السر.'); }
   }).then(function(){ if(btn){ btn.disabled = false; } });
+}
+var bioCondBusy = false;
+/* البصمة تطلع لوحدها في خانة كلمة السر (WebAuthn conditional UI) */
+function bioConditional(){
+  var blob = bioRead();
+  if(!blob || !bioApiOk()){ return; }
+  if(!(window.PublicKeyCredential && PublicKeyCredential.isConditionalMediationAvailable)){ return; }
+  var inp = document.getElementById('dfPin');
+  if(inp){ inp.setAttribute('autocomplete', 'webauthn'); }
+  PublicKeyCredential.isConditionalMediationAvailable().then(function(ok){
+    if(!ok || bioCondBusy){ return; }
+    bioCondBusy = true;
+    navigator.credentials.get({ mediation: 'conditional', publicKey: {
+      challenge: bioRand(32),
+      allowCredentials: [{ type:'public-key', id: bioUnb64(blob.credId) }],
+      userVerification: 'required',
+      timeout: 120000,
+      extensions: { prf:{ eval:{ first: bioUnb64(blob.prfSalt) } } }
+    }}).then(function(res){
+      if(!res){ return; }
+      var prf = bioPrf(res.getClientExtensionResults && res.getClientExtensionResults());
+      if(!prf){ return; }
+      return bioUnwrap(prf, blob).then(function(pass){
+        return decryptWith(pass).then(function(data){
+          BIO_PASS = pass;
+          try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
+          showApp(data);
+          bioAfterUnlock();
+        }, function(){
+          bioClear(); bioSetLockUi();
+          bioLockMsg('كلمة السر اتغيرت. اكتبها مرة واحدة، وبعدها شغّل البصمة تاني.');
+        });
+      });
+    }).catch(function(){
+      /* المستخدم قفل البصمة أو المتصفح مش مدعّم: مفيش أي رسالة، كلمة السر شغالة */
+    }).then(function(){ bioCondBusy = false; });
+  }).catch(function(){});
 }
 function bioArm(pass){
   if(!bioApiOk()){ throw new Error('unsupported'); }
@@ -664,6 +708,10 @@ document.addEventListener('DOMContentLoaded', function(){
       else { dropCached(); }
     }).catch(function(){ try { showApp(JSON.parse(saved)); } catch(e){ dropCached(); } });
   } else if(saved){ dropCached(); }
+  setTimeout(function(){
+    var lk = document.getElementById('dfLock');
+    if(lk && !lk.hidden){ bioConditional(); }
+  }, 500);
 });
 /* مفيش service worker خلاص: كان بيرجّع نسخة قديمة من daftar.json لما النت يتعب،
    والنتيجة كانت «كلمة السر غلط» وهو بيكتب السر الصح. بنشيل أي واحد متسجل وبنمسح الكاش. */
