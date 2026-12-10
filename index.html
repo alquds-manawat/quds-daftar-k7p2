@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دفتر الأواجل — محل القدس</title>
+<title>دفتر الأواجل — حسابات القدس</title>
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -179,13 +179,43 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
 .df-bio-msg { font-size: 12.5px; color: #9fb3c6; margin-top: 8px; line-height: 1.7; min-height: 0; }
 .df-build { font-size: 13px; color: #b9cadb; margin-top: 6px; letter-spacing: .2px; font-weight: 600; }
 .df-peek { font-size: 12.5px; color: #8fa6ba; margin: 8px 0 2px; cursor: pointer; user-select: none; text-decoration: underline; }
+
+/* ---------- هوية صفحة الهَب ---------- */
+.hq-head{text-align:center;padding:30px 16px 20px;background:linear-gradient(160deg,#16222f 0%,#0f1722 100%);border-bottom:1px solid #22303f}
+.hq-sub{font-size:14px;color:#9db0c3;margin-top:6px}
+.hq-sub2{font-size:12px;color:#6e8296;margin-top:3px}
+.hq-card{margin:20px auto 0;width:calc(100% - 32px);max-width:420px;box-sizing:border-box;background:#16222f;border:1px solid #2a3a4c;border-radius:18px;padding:16px;text-align:right;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.hq-card-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.hq-ico{flex:0 0 46px;width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#1d3350,#132234);border:1px solid #33475e;color:#e8b04b}
+.hq-ico svg{width:24px;height:24px;display:block}
+.hq-text{flex:1 1 auto;min-width:0}
+.hq-label{display:block;font-size:17px;font-weight:800;color:#fff}
+.hq-desc{display:block;font-size:12.5px;color:#8fa4b8;margin-top:3px}
+.hq-brand{text-align:center;color:#5f7386;font-size:12px;padding:24px 18px 26px;margin-top:auto}
+
+.df-lock{padding:0;display:flex;flex-direction:column;min-height:100vh}
+.df-lock[hidden]{display:none!important}
+.df-lock .hq-card h2{display:none}
+.df-lock .hq-card p{margin:0 0 14px;text-align:right}
+.df-lock .hq-card .df-pin{max-width:none;width:100%;box-sizing:border-box}
+.df-lock .hq-card .df-unlock{width:100%;box-sizing:border-box}
+.df-lock .hq-brand{margin-top:auto}
 </style>
 </head><body><div class="df-root">
 <div class="df-lock" id="dfLock">
+  <div class="hq-head">
   <div class="df-logo"><img src="/quds-hub/2-icon-192.png" alt="شعار محل القدس" width="104" height="104"></div>
-  <h1>محل القدس</h1>
+  <h1>حسابات القدس</h1>
   <div class="df-sub">دفتر الأواجل</div>
+  <div class="hq-sub">اللي على الناس — الأجل والمدفوع</div>
+  <div class="hq-sub2">المنوات - الجيزة</div>
   <div class="df-build" id="dfBuildLock"></div>
+  </div>
+  <div class="hq-card">
+    <div class="hq-card-top">
+      <span class="hq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17z"/><path d="M17 7h2v12.5"/><path d="M8.5 8.5h5M8.5 12h5"/></svg></span>
+      <span class="hq-text"><span class="hq-label">افتح الدفتر</span><span class="hq-desc">بكلمة السر بتاعتك</span></span>
+    </div>
   <h2>ادخل كلمة السر</h2>
   <p>الصفحة دي فيها بيانات خاصة بالمحل.</p>
   <div class="df-bio-wrap" id="dfBioWrap" hidden>
@@ -200,11 +230,13 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
   <button id="dfUnlock" class="df-unlock" type="button">فتح</button>
   <div class="df-lock-err" id="dfLockErr"></div>
   <div class="df-bio-off" id="dfBioOff" hidden><button id="dfBioOffBtn" type="button">شيل البصمة من التليفون ده</button></div>
+  </div>
+  <div class="hq-brand">محل القدس © 2026</div>
 </div>
 <div id="dfApp" hidden>
 <header class="df-header">
   <div class="df-logo"><img src="/quds-hub/2-icon-192.png" alt="شعار محل القدس" width="104" height="104"></div>
-  <h1>محل القدس</h1>
+  <h1>حسابات القدس</h1>
   <div class="df-sub">دفتر الأواجل</div>
   <div class="df-date" id="dfDate"></div>
   <div class="df-build" id="dfBuild"></div>
@@ -347,7 +379,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 10 ديسمبر 2026 — 9:15 م';
+var BUILD = 'نسخة 10 ديسمبر 2026 — 9:18 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
