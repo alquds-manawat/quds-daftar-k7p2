@@ -347,7 +347,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 10 ديسمبر 2026 — 3:35 ص';
+var BUILD = 'نسخة 10 ديسمبر 2026 — 3:42 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -484,24 +484,45 @@ function bioUnwrap(prf, blob){
     return crypto.subtle.decrypt({ name:'AES-GCM', iv: bioUnb64(blob.iv) }, key, bioUnb64(blob.ct));
   }).then(function(buf){ return new TextDecoder().decode(buf); });
 }
+function bioValid(rec){
+  return !!(rec && rec.credId && rec.prfSalt && rec.hkdfSalt && rec.iv && rec.ct);
+}
 function bioSetLockUi(){
-  var armed = !!(bioRead() && bioApiOk());
+  var rec = bioRead();
+  /* تسجيل ناقص أو من بناء قديم بصيغة مختلفة: بنشيله بدل ما يفضل مكسور */
+  if(rec && !bioValid(rec)){ bioClear(); rec = null; }
+  var armed = !!(rec && bioApiOk());
   var wrap = document.getElementById('dfBioWrap'), off = document.getElementById('dfBioOff');
   if(wrap){ wrap.hidden = !armed; }
   if(off){ off.hidden = !armed; }
 }
 function bioLockMsg(msg){ var e=document.getElementById('dfLockErr'); if(e){ e.textContent = msg || ''; } }
+function bioCancelCond(){
+  if(bioCondAbort){ try { bioCondAbort.abort(); } catch(e){} }
+  bioCondAbort = null; bioCondBusy = false;
+}
+function bioErrText(e){
+  var n = String((e && e.name) || ''), m = String((e && e.message) || '');
+  if(e && e.stale){ return 'كلمة السر اتغيرت. اكتبها مرة واحدة، وبعدها شغّل البصمة تاني.'; }
+  if(m === 'no-prf'){ return 'التليفون مرجّعش مفتاح البصمة (PRF). اكتب كلمة السر وشغّل البصمة تاني.'; }
+  if(n === 'NotAllowedError'){ return 'البصمة اتلغت أو المتصفح رفضها (NotAllowedError). جرّب تاني، أو اكتب كلمة السر.'; }
+  if(n === 'InvalidStateError'){ return 'فيه طلب بصمة تاني لسه شغال (InvalidStateError). استنى ثانية وجرّب تاني.'; }
+  if(n === 'NotSupportedError' || n === 'SecurityError'){ return 'المتصفح مش مسامح بالبصمة هنا (' + n + '). اكتب كلمة السر.'; }
+  if(n === 'AbortError'){ return 'طلب البصمة اتلغى (AbortError). جرّب تاني.'; }
+  return 'البصمة مامشيتش' + (n ? ' (' + n + ')' : '') + '. اكتب كلمة السر.';
+}
 function bioUnlock(){
   var blob = bioRead();
   if(!blob){ bioSetLockUi(); return; }
   var btn = document.getElementById('dfBioBtn');
   if(btn){ btn.disabled = true; }
   bioLockMsg('');
+  /* مهم: طلب البصمة اللي في الخانة بيمنع أي طلب تاني لحد ما يتقفل، فبنلغيه الأول */
+  bioCancelCond();
   var tryAssert = function(){ return bioAssert(bioUnb64(blob.credId), bioUnb64(blob.prfSalt)); };
-  tryAssert().catch(function(e){
-    /* لو طلب البصمة في الخانة لسه شغال، بنستنى لحظة ونجرب تاني */
+  new Promise(function(r){ setTimeout(r, 350); }).then(tryAssert).catch(function(e){
     if(e && (e.name === 'InvalidStateError' || /pending|already/i.test(String((e && e.message) || '')))){
-      return new Promise(function(r){ setTimeout(r, 700); }).then(tryAssert);
+      return new Promise(function(r){ setTimeout(r, 800); }).then(tryAssert);
     }
     throw e;
   }).then(function(prf){
@@ -517,13 +538,10 @@ function bioUnlock(){
       });
     });
   }).then(function(){}, function(e){
-    if(e && e.stale){ bioLockMsg('كلمة السر اتغيرت. اكتبها مرة واحدة، وبعدها شغّل البصمة تاني.'); }
-    else if(e && e.name === 'NotAllowedError'){ bioLockMsg('البصمة اتلغت. جرّب تاني، أو اكتب كلمة السر.'); }
-    else if(e && (e.message === 'no-prf' || e.name === 'NotSupportedError')){ bioLockMsg('البصمة مش راجعة من التليفون ده. اكتب كلمة السر.'); }
-    else { bioLockMsg('البصمة مامشيتش. اكتب كلمة السر.'); }
+    bioLockMsg(bioErrText(e));
   }).then(function(){ if(btn){ btn.disabled = false; } });
 }
-var bioCondBusy = false;
+var bioCondBusy = false, bioCondAbort = null;
 /* البصمة تطلع لوحدها في خانة كلمة السر (WebAuthn conditional UI) */
 function bioConditional(){
   var blob = bioRead();
@@ -534,13 +552,17 @@ function bioConditional(){
   PublicKeyCredential.isConditionalMediationAvailable().then(function(ok){
     if(!ok || bioCondBusy){ return; }
     bioCondBusy = true;
-    navigator.credentials.get({ mediation: 'conditional', publicKey: {
+    var ac = null;
+    try { ac = new AbortController(); bioCondAbort = ac; } catch(e){ ac = null; }
+    var opts = { mediation: 'conditional', publicKey: {
       challenge: bioRand(32),
       allowCredentials: [{ type:'public-key', id: bioUnb64(blob.credId) }],
       userVerification: 'required',
       timeout: 120000,
       extensions: { prf:{ eval:{ first: bioUnb64(blob.prfSalt) } } }
-    }}).then(function(res){
+    }};
+    if(ac){ opts.signal = ac.signal; }
+    navigator.credentials.get(opts).then(function(res){
       if(!res){ return; }
       var prf = bioPrf(res.getClientExtensionResults && res.getClientExtensionResults());
       if(!prf){ return; }
@@ -557,7 +579,7 @@ function bioConditional(){
       });
     }).catch(function(){
       /* المستخدم قفل البصمة أو المتصفح مش مدعّم: مفيش أي رسالة، كلمة السر شغالة */
-    }).then(function(){ bioCondBusy = false; });
+    }).then(function(){ bioCondBusy = false; bioCondAbort = null; });
   }).catch(function(){});
 }
 function bioArm(pass){
@@ -699,7 +721,11 @@ document.addEventListener('DOMContentLoaded', function(){
     pk.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); togglePeek(); } });
   }
   if(ub){ ub.addEventListener('click', tryPin); }
-  if(inp){ inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ tryPin(); } }); inp.focus(); }
+  if(inp){
+    inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ tryPin(); } });
+    inp.addEventListener('input', function(){ if(bioCondAbort){ bioCancelCond(); } });
+    inp.focus();
+  }
   var saved = null, sfp = null;
   try { saved = sessionStorage.getItem('df_unlocked'); sfp = sessionStorage.getItem('df_unlocked_fp'); } catch(e){}
   if(saved && sfp){
