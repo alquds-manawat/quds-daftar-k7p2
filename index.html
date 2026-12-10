@@ -369,6 +369,9 @@ function decryptWith(pin){
     return JSON.parse(new TextDecoder().decode(buf));
   });
 }
+/* بصمة الملف: بتتخزن مع النسخة المفتوحة في التاب، ولو الملف على الموقع اتغير بنرمي النسخة القديمة */
+function blobFp(b){ try { return (b&&b.ciphertext)?(String(b.ciphertext.length)+'.'+String(b.salt||'')+'.'+String(b.iv||'')):''; } catch(e){ return ''; } }
+function dropCached(){ try{ sessionStorage.removeItem('df_unlocked'); sessionStorage.removeItem('df_unlocked_fp'); }catch(e){} }
 function showApp(data){
   document.getElementById('dfLock').hidden = true;
   document.getElementById('dfApp').hidden = false;
@@ -395,7 +398,7 @@ function tryPin(){
   err.textContent = '';
   if(!pin){ err.textContent = 'اكتب كلمة السر الأول'; return; }
   decryptWith(pin).then(function(data){
-    try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); } catch(e){}
+    try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
     showApp(data);
     bioAfterPassphraseUnlock(pin);
   }).catch(function(){
@@ -473,7 +476,7 @@ function bioUnlock(){
     return bioUnwrap(prf, blob).then(function(pass){
       return decryptWith(pass).then(function(data){
         BIO_PASS = pass;
-        try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); } catch(e){}
+        try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
         showApp(data);
         bioAfterUnlock();
       }, function(){
@@ -615,9 +618,14 @@ document.addEventListener('DOMContentLoaded', function(){
   var ub = document.getElementById('dfUnlock');
   if(ub){ ub.addEventListener('click', tryPin); }
   if(inp){ inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ tryPin(); } }); inp.focus(); }
-  var saved = null;
-  try { saved = sessionStorage.getItem('df_unlocked'); } catch(e){}
-  if(saved){ try { showApp(JSON.parse(saved)); } catch(e){ saved = null; } }
+  var saved = null, sfp = null;
+  try { saved = sessionStorage.getItem('df_unlocked'); sfp = sessionStorage.getItem('df_unlocked_fp'); } catch(e){}
+  if(saved && sfp){
+    loadBlob().then(function(b){
+      if(blobFp(b) === sfp){ try { showApp(JSON.parse(saved)); } catch(e){ dropCached(); } }
+      else { dropCached(); }
+    }).catch(function(){ try { showApp(JSON.parse(saved)); } catch(e){ dropCached(); } });
+  } else if(saved){ dropCached(); }
 });
 if('serviceWorker' in navigator){ addEventListener('load', function(){
   navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function(){}); }); }
