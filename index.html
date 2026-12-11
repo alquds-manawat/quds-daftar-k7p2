@@ -98,6 +98,11 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
 .df-card.settled .df-total .df-cur { color: #6e8296; }
 .df-meta { font-size: 11.5px; color: #8fa4b8; margin-top: 5px; }
 .df-entries { list-style: none; margin: 10px 0 0; padding: 9px 0 0; border-top: 1px solid #22303f; }
+.df-more { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:46px; margin-top:10px; padding:10px 14px; background:rgba(255,255,255,.05); border:1px solid #22303f; border-radius:12px; color:inherit; font:inherit; font-size:15px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.df-more:active { background:rgba(255,255,255,.10); }
+.df-more .df-chev { font-size:13px; opacity:.75; transition:transform .18s ease; }
+.df-more[aria-expanded="true"] .df-chev { transform:rotate(180deg); }
+.df-entries-wrap[hidden] { display:none; }
 .df-entries li {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
     padding: 6px 0;
@@ -297,6 +302,7 @@ function paintList(){
     for(var i=0;i<tokens.length;i++){ if(n.indexOf(tokens[i]) < 0) return false; }
     return true;
   });
+  DF_FORCE_OPEN = (tokens.length && shown.length === 1) ? shown[0].name : null;
   list.innerHTML = shown.map(cardHtml).join('');
   if(tokens.length){
     countEl.hidden = !shown.length;
@@ -307,6 +313,17 @@ function paintList(){
     noMatch.hidden = true;
   }
 }
+
+document.getElementById('dfList').addEventListener('click', function(ev){
+  var b = ev.target.closest ? ev.target.closest('.df-more') : null;
+  if(!b) return;
+  var name = b.getAttribute('data-dfname');
+  var wrap = b.nextElementSibling;
+  var next = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', next ? 'true' : 'false');
+  if(wrap) wrap.hidden = !next;
+  dfSetOpen(name, next);
+});
 
 function summaryHtml(t){
   if(!t) return '';
@@ -321,6 +338,18 @@ function summaryHtml(t){
   }).join('');
 }
 
+var DF_OPEN_KEY = 'df_open_v1';
+var DF_FORCE_OPEN = null;
+function dfOpenSet(){
+  try { var a = JSON.parse(localStorage.getItem(DF_OPEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+}
+function dfIsOpen(name){ return dfOpenSet().indexOf(String(name)) >= 0; }
+function dfSetOpen(name, on){
+  var a = dfOpenSet(), i = a.indexOf(String(name));
+  if(on && i < 0) a.push(String(name));
+  if(!on && i >= 0) a.splice(i, 1);
+  try { localStorage.setItem(DF_OPEN_KEY, JSON.stringify(a)); } catch(e){}
+}
 function entriesHtml(entries){
   if(!entries || !entries.length) return '';
   var rows = entries.map(function(e){
@@ -333,6 +362,14 @@ function entriesHtml(entries){
   return '<ul class="df-entries">' + rows + '</ul>';
 }
 
+function entriesBlock(p){
+  var ents = (p && p.entries) || [];
+  if(!ents.length) return '';
+  var open = (DF_FORCE_OPEN !== null && DF_FORCE_OPEN === p.name) ? true : dfIsOpen(p.name);
+  return '<button type="button" class="df-more" data-dfname="' + esc(p.name) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+         '<span>تفاصيل الحركات (' + fmt(ents.length) + ')</span><span class="df-chev">▾</span></button>' +
+         '<div class="df-entries-wrap"' + (open ? '' : ' hidden') + '>' + entriesHtml(ents) + '</div>';
+}
 function cardHtml(p){
   var settled = !(Number(p.remaining) > 0);
   var chip = settled ? '<span class="df-chip">مسدد</span>' : '';
@@ -343,7 +380,7 @@ function cardHtml(p){
   return '<article class="df-card' + (settled ? ' settled' : '') + '">' +
     '<div class="df-card-top"><div class="df-name">' + esc(p.name) + chip + '</div>' +
     '<div class="df-total">' + fmt(p.remaining) + '<span class="df-cur">ج.م</span></div></div>' +
-    meta + entriesHtml(p.entries) + '</article>';
+    meta + entriesBlock(p) + '</article>';
 }
 
 function shopHtml(list){
@@ -379,7 +416,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 11 ديسمبر 2026 — 12:53 ص';
+var BUILD = 'نسخة 11 ديسمبر 2026 — 10:17 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
