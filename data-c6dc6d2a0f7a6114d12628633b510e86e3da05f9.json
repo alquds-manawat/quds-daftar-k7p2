@@ -3,8 +3,8 @@
  "currency": "EGP",
  "totals": {
   "total": 1365093,
-  "paid": 1018521,
-  "remaining": 346572,
+  "paid": 1018991,
+  "remaining": 346102,
   "names": 56
  },
  "people": [
@@ -921,13 +921,13 @@
   {
    "name": "صاصا",
    "total": 470,
-   "paid": 0,
-   "remaining": 470,
+   "paid": 470,
+   "remaining": 0,
    "entries": [
     {
      "amount": 470,
-     "paid": 0,
-     "note": "فاتورة نت",
+     "paid": 470,
+     "note": "470 ج فاتورة نت (الأحد 29 نوفمبر) · جاب 470 ج يوم 12 ديسمبر، سدّد",
      "day": "الأحد 29 نوفمبر 2026"
     }
    ]
