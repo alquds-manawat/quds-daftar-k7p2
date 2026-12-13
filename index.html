@@ -122,6 +122,12 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
 .df-shop-name { font-size: 15px; font-weight: 800; color: #fff; }
 .df-shop-amt { font-size: 18px; font-weight: 900; color: #c3a9e6; white-space: nowrap; }
 .df-shop-note { font-size: 11.5px; color: #a99cbb; line-height: 1.7; margin-top: 6px; }
+.df-own-card { margin: 12px 14px 6px; background: #241f14; border: 1px solid #6b5526; border-radius: 16px; padding: 12px 15px; }
+.df-own-title { font-size: 11.5px; font-weight: 800; color: #e8c15a; }
+.df-own-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.df-own-name { font-size: 15px; font-weight: 800; color: #fff; }
+.df-own-amt { font-size: 18px; font-weight: 900; color: #e8c15a; white-space: nowrap; }
+.df-own-note { font-size: 11.5px; color: #c7b98f; line-height: 1.7; margin-top: 6px; }
 .df-lock { padding: 44px 22px 30px; text-align: center; }
 .df-lock h2 { font-size: 18px; font-weight: 800; color: #fff; margin: 20px 0 6px; }
 .df-lock p { font-size: 13px; color: #8fa4b8; margin: 0 0 16px; line-height: 1.7; }
@@ -393,6 +399,16 @@ function shopHtml(list){
   return '<div class="df-shop-card"><div class="df-shop-title">المحل عليه (مش من ضمن أواجل العملاء)</div>' + rows + '</div>';
 }
 
+function ownerHtml(list){
+  if(!list || !list.length) return '';
+  var rows = list.map(function(s){
+    return '<div class="df-own-row"><span class="df-own-name">' + esc(s.name) + '</span>' +
+           '<span class="df-own-amt">' + money(s.amount) + '</span></div>' +
+           (s.note ? '<div class="df-own-note">' + esc(s.note) + '</div>' : '');
+  }).join('');
+  return '<div class="df-own-card"><div class="df-own-title">عليّ أنا (مش من أواجل العملاء)</div>' + rows + '</div>';
+}
+
 function render(data){
   document.getElementById('dfDate').textContent = dateLabel(data && data.date);
   var sum = document.getElementById('dfSummary');
@@ -411,12 +427,12 @@ function render(data){
   ALL = people;
   if(!people.length){ document.getElementById('dfEmpty').hidden = false; return; }
   document.getElementById('dfListTitle').hidden = false;
-  document.getElementById('dfShop').innerHTML = shopHtml(data && data.shopOwesCustomers);
+  document.getElementById('dfShop').innerHTML = shopHtml(data && data.shopOwesCustomers) + ownerHtml(data && data.ownerBalances);
   paintList();
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 13 ديسمبر 2026 — 3:10 ص';
+var BUILD = 'نسخة 13 ديسمبر 2026 — 3:15 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
