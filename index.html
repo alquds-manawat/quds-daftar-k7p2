@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 15 ديسمبر 2026 — 10:46 م';
+var BUILD = 'نسخة 15 ديسمبر 2026 — 11:20 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -883,6 +883,7 @@ if('serviceWorker' in navigator){
    '.dfe-mine .it .acts{display:flex;gap:6px}',
    '.dfe-mine .it .acts button{background:#1d2a38;border:1px solid #2d3d4e;color:#c3d0dc;border-radius:8px;padding:5px 8px;font-size:12px}',
    '.dfe-note{font-size:11.5px;color:#e8b04b;margin-top:2px}',
+   '.dfe-err{margin:10px 14px 0;padding:10px;border-radius:12px;background:#3a1f1f;border:1px solid #7a3b3b;color:#f0c9c9;font-size:13px}',
    '.dfe-toast{position:fixed;bottom:16px;right:16px;left:16px;background:#1d2a38;border:1px solid #d4a437;border-radius:12px;padding:12px;color:#e8eef5;font-size:13.5px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.4)}',
    '.dfe-toast .t{display:flex;gap:8px;margin-top:8px}',
    '.dfe-toast .t button{flex:1;border-radius:10px;padding:10px;font-size:14px;font-weight:800;border:0;background:#d4a437;color:#101820}'
@@ -933,8 +934,41 @@ if('serviceWorker' in navigator){
     var p=document.getElementById('dfePanel'); if(p) p.remove();
     paintTop(); paintMine();
     toast(e);
+    pushToServer(e);
   }
 
+  var PUSH_BUSY=false;
+  function pending(){ return entries.filter(function(x){ return !x.deleted && !x.sent; }); }
+  function markSentLocal(id){ var x=entries.filter(function(z){return z.id===id;})[0]; if(x){ x.sent=true; x.sentAt=nowTxt(); save(); paintMine(); } }
+  function pushToServer(e){
+    if(!window.QDS){ showErr('الرفع للسيرفر مش متاح دلوقتي — القيد اتحفظ هنا وهيرفع لوحده لما يرجع النت.'); return; }
+    window.QDS.push(e).then(function(r){
+      if(r && r.ok){ markSentLocal(e.id); showErr(''); return; }
+      if(r && r.reason==='auth'){ showErr('حساب الكتابة محتاج يتحدّث. قول لمحمد يظبطه — لحد ساعتها القيود بتتحفظ هنا ومش هتضيع.'); return; }
+      if(r && r.reason==='nopin'){ showErr('افتح الدفتر بكلمة السر الأول عشان القيود ترفع لوحدها.'); return; }
+      showErr('السيرفر مش راضي يرفع دلوقتي — القيد اتحفظ هنا وهيرفع لوحده.');
+    });
+  }
+  function flush(){
+    if(PUSH_BUSY) return; var q=pending(); if(!q.length) return;
+    PUSH_BUSY=true;
+    var i=0;
+    function next(){
+      if(i>=q.length){ PUSH_BUSY=false; return; }
+      var e=q[i++];
+      if(!window.QDS){ PUSH_BUSY=false; return; }
+      window.QDS.push(e).then(function(r){
+        if(r&&r.ok) markSentLocal(e.id);
+        if(r&&r.reason==='auth'){ PUSH_BUSY=false; showErr('حساب الكتابة محتاج يتحدّث. قول لمحمد يظبطه — القيود محفوظة هنا.'); return; }
+        next();
+      });
+    }
+    next();
+  }
+  function showErr(msg){
+    var el=document.getElementById('dfeErr'); if(!el) return;
+    el.textContent=msg||''; el.hidden=!msg;
+  }
   function toast(e){
     var old=document.getElementById('dfeToast'); if(old) old.remove();
     var d=document.createElement('div'); d.className='dfe-toast'; d.id='dfeToast';
@@ -958,7 +992,7 @@ if('serviceWorker' in navigator){
 
   function paintTop(){
     var host=document.getElementById('dfeHost'); if(!host) return;
-    host.innerHTML='<div class="dfe-top" id="dfeTop"><button type="button" id="dfeNew">+ قيد جديد</button></div><div id="dfeMine"></div>';
+    host.innerHTML='<div class="dfe-top" id="dfeTop"><button type="button" id="dfeNew">+ قيد جديد</button></div><div class="dfe-err" id="dfeErr" hidden></div><div id="dfeMine"></div>';
     document.getElementById('dfeNew').addEventListener('click',function(){ openPanel('', 'pay'); });
   }
 
@@ -966,12 +1000,13 @@ if('serviceWorker' in navigator){
     var box=document.getElementById('dfeMine'); if(!box) return;
     var live=entries.filter(function(e){ return !e.deleted; });
     if(!live.length){ box.innerHTML=''; return; }
-    box.innerHTML='<div class="dfe-panel"><h3>قيودي (لسه محلية)</h3>'+live.slice(0,12).map(function(e){
+    var pend=live.filter(function(e){ return !e.sent; }).length;
+    box.innerHTML='<div class="dfe-panel"><h3>قيودي'+(pend?(' ('+pend+' لسه مش مرفوعة)'):' (كلها اتبعتت)')+'</h3>'+live.slice(0,12).map(function(e){
       return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?' · اتبعت '+esc(e.sentAt||''):'')+'</span>'+
-        '<span class="acts"><button type="button" data-copy="'+e.id+'">انسخ</button><button type="button" data-del="'+e.id+'">شيل</button></span></div>';
+        '<span class="acts"><button type="button" data-copy="'+e.id+'">انسخ</button>'+(e.sent?'':'<button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>';
     }).join('')+'</div>';
     box.querySelectorAll('[data-copy]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-copy');})[0]; if(e) copyLine(e); }); });
-    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
+    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(e.sent){ showErr('القيد ده اتبعت خلاص — مش هينفع يتشال من هنا. لو غلط، قول لمحمد يشيله من الدفتر.'); return; } if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
   }
 
   function parseAmt(el){
@@ -1015,6 +1050,8 @@ if('serviceWorker' in navigator){
     });
   }
 
+  setInterval(function(){ try{ if(navigator.onLine) flush(); }catch(e){} }, 20000);
+  window.addEventListener('online', function(){ try{ flush(); }catch(e){} });
   function boot(){
     var list=document.getElementById('dfList'); if(!list) return;
     var host=document.createElement('div'); host.id='dfeHost';
@@ -1026,6 +1063,95 @@ if('serviceWorker' in navigator){
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
   setInterval(function(){ try{ decorate(); }catch(e){} }, 1500);
+})();
+
+</script>
+<script>
+/* ===== رفع القيود على فايربيز (مشروع quds-daftar) ===== */
+(function(){
+  var CFG={apiKey:"AIzaSyCiSS7SBjQUohKjyk5Wf8MPT6bWOQa_2QE",authDomain:"quds-daftar.firebaseapp.com",projectId:"quds-daftar",storageBucket:"quds-daftar.firebasestorage.app",messagingSenderId:"270246032185",appId:"1:270246032185:web:cd34db651a131e51d7eee8"};
+  var EMAIL="daftar@quds-daftar.app";
+  var COL=(window.QDS_COL||"entries");
+  var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
+  var mods=null, busy=false;
+
+  function load(){
+    if(mods) return Promise.resolve(mods);
+    return Promise.all([
+      import(SDK+"firebase-app.js"),
+      import(SDK+"firebase-auth.js"),
+      import(SDK+"firebase-firestore.js")
+    ]).then(function(m){
+      var app=m[0].initializeApp(CFG);
+      mods={app:app, auth:m[1].getAuth(app), db:m[2].getFirestore(app), a:m[1], f:m[2]};
+      return mods;
+    });
+  }
+
+  function pin(){
+    try{
+      if(typeof BIO_PASS==='string' && BIO_PASS) return BIO_PASS;
+      var el=document.getElementById('dfPin'); if(el&&el.value) return el.value;
+    }catch(e){}
+    try{ if(sessionStorage.getItem('qds_write_pin')) return sessionStorage.getItem('qds_write_pin'); }catch(e){}
+    return '';
+  }
+  function setPin(p){ try{ sessionStorage.setItem('qds_write_pin',p); }catch(e){} }
+
+  function signIn(p){
+    return load().then(function(m){
+      return m.a.signInWithEmailAndPassword(m.auth, EMAIL, p).then(function(cr){ setPin(p); return cr.user; });
+    });
+  }
+
+  function push(e, p){
+    return load().then(function(m){
+      var ensure = m.auth.currentUser ? Promise.resolve(m.auth.currentUser) : signIn(p);
+      return ensure.then(function(){
+        // نفس معرّف القيد = نفس المستند، فلو الرفع اتكرر مش بيتكرر القيد
+        return m.f.setDoc(m.f.doc(m.db,COL,String(e.id)), {
+          type:e.type, name:e.name, amount:Number(e.amount), id:String(e.id), at:e.at, atMs:Number(e.atMs)||Date.now()
+        });
+      });
+    });
+  }
+
+  function all(){
+    return load().then(function(m){
+      var ensure = m.auth.currentUser ? Promise.resolve(m.auth.currentUser) : Promise.resolve(null);
+      return ensure.then(function(){
+        if(!m.auth.currentUser) return {ok:false, reason:'auth'};
+        return m.f.getDocs(m.f.collection(m.db,COL)).then(function(qs){
+          var out=[];
+          qs.forEach(function(d){ var v=d.data()||{}; out.push({id:String(v.id||d.id), docId:d.id, type:v.type, name:v.name, amount:v.amount, at:v.at, atMs:v.atMs}); });
+          return {ok:true, count:out.length, entries:out};
+        });
+      });
+    }).catch(function(err){
+      var code=String((err&&err.code)||'');
+      if(code==='permission-denied') return {ok:false, reason:'auth', code:code};
+      return {ok:false, reason:'net', code:code||String(err&&err.message||'')};
+    });
+  }
+  window.QDS={
+    all:all,
+    ready:function(){ return load().then(function(){ return true; }).catch(function(){ return false; }); },
+    push:function(e){
+      if(busy) return Promise.resolve({ok:false, reason:'busy'});
+      var p=pin();
+      if(!p) return Promise.resolve({ok:false, reason:'nopin'});
+      busy=true;
+      return push(e,p).then(function(){ busy=false; return {ok:true}; })
+        .catch(function(err){
+          busy=false;
+          var code=String((err&&err.code)||'');
+          if(code==='auth/network-request-failed'||code==='auth/too-many-requests') return {ok:false, reason:'net', code:code};
+          if(code.indexOf('auth/')===0) return {ok:false, reason:'auth', code:code};
+          if(code.indexOf('permission-denied')===0) return {ok:false, reason:'auth', code:code};
+          return {ok:false, reason:'net', code:code||String(err&&err.message||'')};
+        });
+    }
+  };
 })();
 
 </script>
