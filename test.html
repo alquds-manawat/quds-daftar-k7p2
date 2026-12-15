@@ -877,6 +877,7 @@ if('serviceWorker' in navigator){
    '.dfe-mine .it b{color:#fff}',
    '.dfe-mine .it .acts{display:flex;gap:6px}',
    '.dfe-mine .it .acts button{background:#1d2a38;border:1px solid #2d3d4e;color:#c3d0dc;border-radius:8px;padding:5px 8px;font-size:12px}',
+   '.dfe-note{font-size:11.5px;color:#e8b04b;margin-top:2px}',
    '.dfe-toast{position:fixed;bottom:16px;right:16px;left:16px;background:#1d2a38;border:1px solid #d4a437;border-radius:12px;padding:12px;color:#e8eef5;font-size:13.5px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.4)}',
    '.dfe-toast .t{display:flex;gap:8px;margin-top:8px}',
    '.dfe-toast .t button{flex:1;border-radius:10px;padding:10px;font-size:14px;font-weight:800;border:0;background:#d4a437;color:#101820}'
@@ -967,6 +968,16 @@ if('serviceWorker' in navigator){
     box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
   }
 
+  function parseAmt(el){
+    if(!el) return 0;
+    var t=(el.textContent||'').replace(/[^0-9.\-]/g,'');
+    return Number(t)||0;
+  }
+  function deltaFor(name){
+    var d=0;
+    entries.forEach(function(e){ if(e.deleted||e.name!==name) return; d += (e.type==='add'? Number(e.amount)||0 : -(Number(e.amount)||0)); });
+    return Math.round(d*100)/100;
+  }
   function personFromCard(card){
     var n=card.querySelector('.df-name'); if(!n) return '';
     return n.textContent.replace('مسدد','').trim();
@@ -975,6 +986,15 @@ if('serviceWorker' in navigator){
     document.querySelectorAll('#dfList .df-card').forEach(function(card){
       if(card.querySelector('.dfe-btns')) return;
       var name=personFromCard(card);
+      var totalEl=card.querySelector('.df-total');
+      if(totalEl && card.dataset.dfePub===undefined){ card.dataset.dfePub=String(parseAmt(totalEl)); }
+      var pub=Number(card.dataset.dfePub)||0, dl=deltaFor(name);
+      if(totalEl && dl!==0){
+        totalEl.innerHTML=num(Math.round((pub+dl)*100)/100)+'<span class="df-cur">ج.م</span>';
+        var note=card.querySelector('.dfe-note');
+        if(!note){ note=document.createElement('div'); note.className='dfe-note'; card.querySelector('.df-card-top').appendChild(note); }
+        note.textContent='منها '+num(Math.abs(dl))+' ج.م '+(dl>0?'زيادة':'دفع')+' لسه مش منشورة';
+      }
       var box=document.createElement('div'); box.className='dfe-btns';
       box.innerHTML='<button type="button" data-act="pay">دفع</button><button type="button" data-act="add">أضف مبلغ</button>';
       card.appendChild(box);
