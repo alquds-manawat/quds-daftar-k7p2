@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 12:15 ص';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 12:20 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -1046,6 +1046,8 @@ if('serviceWorker' in navigator){
     return Number(t)||0;
   }
   var PUB={}, PUB_KEY=null;
+  /* قيود اتسجلت يدويًا عند الـkeeper قبل ما الرفع الأوتوماتيك يشتغل — مش تتحسب تاني ومش تتبعت */
+  var MANUAL_IDS=['quwvo'];
   function refreshPub(){
     var raw='';
     try{ raw=sessionStorage.getItem('df_unlocked')||''; }catch(e){ raw=''; }
@@ -1056,6 +1058,7 @@ if('serviceWorker' in navigator){
       var m=raw.match(/#[A-Za-z0-9]{4,12}/g)||[];
       m.forEach(function(x){ PUB[x.slice(1)]=1; });
     }
+    MANUAL_IDS.forEach(function(x){ PUB[String(x)]=1; });
     var changed=false;
     entries.forEach(function(e){ if(!e.deleted && !e.sent && PUB[String(e.id)]){ e.sent=true; e.sentAt=e.sentAt||'منشور'; changed=true; } });
     if(changed){ save(); }
