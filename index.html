@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 12:10 ص';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 12:15 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -942,7 +942,7 @@ if('serviceWorker' in navigator){
     pushToServer(e);
   }
 
-  function pending(){ return entries.filter(function(x){ return !x.deleted && !x.sent; }); }
+  function pending(){ refreshPub(); return entries.filter(function(x){ return !x.deleted && !x.sent && !isPub(x); }); }
   function markSentLocal(id){ var x=entries.filter(function(z){return z.id===id;})[0]; if(x){ x.sent=true; x.sentAt=nowTxt(); delete x.lastWhy; save(); paintTop(); paintMine(); } }
   function noteFail(e, why){
     var x=entries.filter(function(z){return z.id===e.id;})[0]; if(!x) return;
@@ -1030,7 +1030,8 @@ if('serviceWorker' in navigator){
     var box=document.getElementById('dfeMine'); if(!box) return;
     var live=entries.filter(function(e){ return !e.deleted; });
     if(!live.length){ box.innerHTML=''; return; }
-    var pend=live.filter(function(e){ return !e.sent; }).length;
+    refreshPub();
+    var pend=live.filter(function(e){ return !e.sent && !isPub(e); }).length;
     box.innerHTML='<div class="dfe-panel"><h3>قيودي'+(pend?(' ('+pend+' لسه مش مرفوعة)'):' (كلها اتبعتت)')+'</h3>'+live.slice(0,12).map(function(e){
       return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?' · اتبعت '+esc(e.sentAt||''):'')+'</span>'+
         '<span class="acts">'+(e.sent?'':'<button type="button" data-retry="'+e.id+'">ارفع تاني</button><button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>'+(e.sent?'':'<div class="dfe-note">'+(e.lastWhy?('آخر محاولة '+esc(e.lastTry||'')+' · '+esc(e.lastWhy)):'مستني الرفع')+'</div>');
@@ -1044,9 +1045,27 @@ if('serviceWorker' in navigator){
     var t=(el.textContent||'').replace(/[^0-9.\-]/g,'');
     return Number(t)||0;
   }
+  var PUB={}, PUB_KEY=null;
+  function refreshPub(){
+    var raw='';
+    try{ raw=sessionStorage.getItem('df_unlocked')||''; }catch(e){ raw=''; }
+    if(raw===PUB_KEY) return PUB;
+    PUB_KEY=raw; PUB={};
+    if(raw){
+      try{ var d=JSON.parse(raw); (d.publishedEntryIds||[]).forEach(function(x){ PUB[String(x).replace('#','')]=1; }); }catch(e){}
+      var m=raw.match(/#[A-Za-z0-9]{4,12}/g)||[];
+      m.forEach(function(x){ PUB[x.slice(1)]=1; });
+    }
+    var changed=false;
+    entries.forEach(function(e){ if(!e.deleted && !e.sent && PUB[String(e.id)]){ e.sent=true; e.sentAt=e.sentAt||'منشور'; changed=true; } });
+    if(changed){ save(); }
+    return PUB;
+  }
+  function isPub(e){ return !!(PUB[String(e && e.id)]); }
+
   function deltaFor(name){
     var d=0;
-    entries.forEach(function(e){ if(e.deleted||e.name!==name) return; d += (e.type==='add'? Number(e.amount)||0 : -(Number(e.amount)||0)); });
+    entries.forEach(function(e){ if(e.deleted||e.name!==name) return; if(isPub(e)) return; d += (e.type==='add'? Number(e.amount)||0 : -(Number(e.amount)||0)); });
     return Math.round(d*100)/100;
   }
   function personFromCard(card){
@@ -1054,6 +1073,7 @@ if('serviceWorker' in navigator){
     return n.textContent.replace('مسدد','').trim();
   }
   function decorate(){
+    refreshPub();
     document.querySelectorAll('#dfList .df-card').forEach(function(card){
       var name=personFromCard(card);
       var totalEl=card.querySelector('.df-total');
