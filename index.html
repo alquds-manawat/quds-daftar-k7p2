@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 12:25 ص';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 01:35 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -878,6 +878,9 @@ if('serviceWorker' in navigator){
    '.dfe-btns{display:flex;gap:8px;margin-top:10px}',
    '.dfe-btns button{flex:1;background:#1d2a38;border:1px solid #2d3d4e;color:#e8eef5;border-radius:10px;padding:9px;font-size:13.5px;font-weight:700}',
    '.dfe-mine{margin-top:10px;border-top:1px dashed #2d3d4e;padding-top:8px}',
+   '.dfe-mine-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}',
+   '.dfe-mine-head .t{font-size:14.5px;font-weight:800;color:#d4a437}',
+   '.dfe-mine-head button{background:#1d2a38;border:1px solid #2d3d4e;color:#e8eef5;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700}',
    '.dfe-mine .it{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#c3d0dc;margin:6px 0}',
    '.dfe-mine .it b{color:#fff}',
    '.dfe-mine .it .acts{display:flex;gap:6px}',
@@ -1026,16 +1029,27 @@ if('serviceWorker' in navigator){
     document.getElementById('dfeNew').addEventListener('click',function(){ openPanel('', 'pay', null); });
   }
 
+  var MINE_OPEN=false, MINE_ALL=false;
+  function mineItem(e){
+    return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?' · اتبعت '+esc(e.sentAt||''):'')+'</span>'+
+      '<span class="acts">'+(e.sent?'':'<button type="button" data-retry="'+e.id+'">ارفع تاني</button><button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>'+(e.sent?'':'<div class="dfe-note">'+(e.lastWhy?('آخر محاولة '+esc(e.lastTry||'')+' · '+esc(e.lastWhy)):'مستني الرفع')+'</div>');
+  }
   function paintMine(){
     var box=document.getElementById('dfeMine'); if(!box) return;
     var live=entries.filter(function(e){ return !e.deleted; });
     if(!live.length){ box.innerHTML=''; return; }
     refreshPub();
     var pend=live.filter(function(e){ return !e.sent && !isPub(e); }).length;
-    box.innerHTML='<div class="dfe-panel"><h3>قيودي'+(pend?(' ('+pend+' لسه مش مرفوعة)'):' (كلها اتبعتت)')+'</h3>'+live.slice(0,12).map(function(e){
-      return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?' · اتبعت '+esc(e.sentAt||''):'')+'</span>'+
-        '<span class="acts">'+(e.sent?'':'<button type="button" data-retry="'+e.id+'">ارفع تاني</button><button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>'+(e.sent?'':'<div class="dfe-note">'+(e.lastWhy?('آخر محاولة '+esc(e.lastTry||'')+' · '+esc(e.lastWhy)):'مستني الرفع')+'</div>');
-    }).join('')+'</div>';
+    var body='';
+    if(MINE_OPEN){
+      var show=MINE_ALL?live:live.slice(0,7);
+      body=show.map(mineItem).join('');
+      if(!MINE_ALL && live.length>7){ body+='<div class="dfe-btns"><button type="button" id="dfeMineAll">شوف الكل ('+live.length+')</button></div>'; }
+    }
+    box.innerHTML='<div class="dfe-panel"><div class="dfe-mine-head"><span class="t">قيودي — '+live.length+(pend?(' · '+pend+' مستني الرفع'):'')+'</span>'+
+      '<button type="button" id="dfeMineTgl">'+(MINE_OPEN?'اقفل':'شوف قيودي')+'</button></div>'+body+'</div>';
+    document.getElementById('dfeMineTgl').addEventListener('click',function(){ MINE_OPEN=!MINE_OPEN; paintMine(); });
+    var all=document.getElementById('dfeMineAll'); if(all){ all.addEventListener('click',function(){ MINE_ALL=true; paintMine(); }); }
     box.querySelectorAll('[data-retry]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-retry');})[0]; if(e){ showErr('بيرفع...'); pushToServer(e); } }); });
     box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(e.sent){ showErr('القيد ده اتبعت خلاص — مش هينفع يتشال من هنا. لو غلط، قول لمحمد يشيله من الدفتر.'); return; } if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
   }
