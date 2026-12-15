@@ -1072,12 +1072,13 @@ if('serviceWorker' in navigator){
     var box=document.getElementById('dfeMine'); if(!box) return;
     var live=entries.filter(function(e){ return !e.deleted; });
     if(!live.length){ box.innerHTML=''; return; }
-    box.innerHTML='<div class="dfe-panel"><h3>قيودي (لسه محلية)</h3>'+live.slice(0,12).map(function(e){
+    var pend=live.filter(function(e){ return !e.sent; }).length;
+    box.innerHTML='<div class="dfe-panel"><h3>قيودي'+(pend?(' ('+pend+' لسه مش مرفوعة)'):' (كلها اتبعتت)')+'</h3>'+live.slice(0,12).map(function(e){
       return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?' · اتبعت '+esc(e.sentAt||''):'')+'</span>'+
-        '<span class="acts"><button type="button" data-copy="'+e.id+'">انسخ</button><button type="button" data-del="'+e.id+'">شيل</button></span></div>';
+        '<span class="acts"><button type="button" data-copy="'+e.id+'">انسخ</button>'+(e.sent?'':'<button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>';
     }).join('')+'</div>';
     box.querySelectorAll('[data-copy]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-copy');})[0]; if(e) copyLine(e); }); });
-    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
+    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(e.sent){ showErr('القيد ده اتبعت خلاص — مش هينفع يتشال من هنا. لو غلط، قول لمحمد يشيله من الدفتر.'); return; } if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
   }
 
   function parseAmt(el){
