@@ -842,11 +842,13 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+<script>window.QDS_COL="entries_test";</script>
 <script>
 /* ===== رفع القيود على فايربيز (مشروع quds-daftar) ===== */
 (function(){
   var CFG={apiKey:"AIzaSyCiSS7SBjQUohKjyk5Wf8MPT6bWOQa_2QE",authDomain:"quds-daftar.firebaseapp.com",projectId:"quds-daftar",storageBucket:"quds-daftar.firebasestorage.app",messagingSenderId:"270246032185",appId:"1:270246032185:web:cd34db651a131e51d7eee8"};
   var EMAIL="daftar@quds-daftar.app";
+  var COL=(window.QDS_COL||"entries");
   var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
   var mods=null, busy=false;
 
@@ -883,8 +885,9 @@ if('serviceWorker' in navigator){
     return load().then(function(m){
       var ensure = m.auth.currentUser ? Promise.resolve(m.auth.currentUser) : signIn(p);
       return ensure.then(function(){
-        return m.f.addDoc(m.f.collection(m.db,'entries'), {
-          type:e.type, name:e.name, amount:Number(e.amount), id:e.id, at:e.at, atMs:Number(e.atMs)||Date.now()
+        // نفس معرّف القيد = نفس المستند، فلو الرفع اتكرر مش بيتكرر القيد
+        return m.f.setDoc(m.f.doc(m.db,COL,String(e.id)), {
+          type:e.type, name:e.name, amount:Number(e.amount), id:String(e.id), at:e.at, atMs:Number(e.atMs)||Date.now()
         });
       });
     });
@@ -901,7 +904,9 @@ if('serviceWorker' in navigator){
         .catch(function(err){
           busy=false;
           var code=String((err&&err.code)||'');
+          if(code==='auth/network-request-failed'||code==='auth/too-many-requests') return {ok:false, reason:'net', code:code};
           if(code.indexOf('auth/')===0) return {ok:false, reason:'auth', code:code};
+          if(code.indexOf('permission-denied')===0) return {ok:false, reason:'auth', code:code};
           return {ok:false, reason:'net', code:code||String(err&&err.message||'')};
         });
     }
