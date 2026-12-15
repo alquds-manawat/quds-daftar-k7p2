@@ -842,4 +842,185 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+<script>
+/* ===== قيود الدفتر: إضافة قيد من الصفحة (محلي + إرسال) ===== */
+(function(){
+  var LS='df_entries_v1', entries=[];
+  try{ entries=JSON.parse(localStorage.getItem(LS)||'[]')||[]; }catch(e){ entries=[]; }
+  function save(){ try{ localStorage.setItem(LS,JSON.stringify(entries)); }catch(e){} }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function num(n){ return Number(n||0).toLocaleString('en-US'); }
+  function nowTxt(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+  function rid(){ return 'q'+Math.random().toString(36).slice(2,6); }
+  function typeAr(t){ return t==='pay'?'دفع':(t==='add'?'أجل':'قيد'); }
+  function lineFor(e){ return 'قيد دفتر | '+typeAr(e.type)+' | '+e.name+' | '+num(e.amount)+' | '+e.at+' | #'+e.id; }
+
+  var CSS=document.createElement('style');
+  CSS.textContent = [
+   '.dfe-top{margin:12px 14px 0;padding:12px;border-radius:14px;background:#16202c;border:1px solid #24313f}',
+   '.dfe-top button{width:100%;background:#d4a437;color:#101820;border:0;border-radius:10px;padding:11px;font-weight:800;font-size:15px}',
+   '.dfe-panel{margin:10px 14px 0;padding:12px;border-radius:14px;background:#16202c;border:1px solid #2d3d4e}',
+   '.dfe-panel h3{margin:0 0 8px;font-size:15px;color:#d4a437}',
+   '.dfe-row{display:flex;gap:8px;margin:8px 0}',
+   '.dfe-row input{flex:1;background:#0f1620;border:1px solid #2d3d4e;color:#e8eef5;border-radius:10px;padding:11px;font-size:15px}',
+   '.dfe-seg{display:flex;gap:8px;margin:8px 0}',
+   '.dfe-seg button{flex:1;background:#0f1620;border:1px solid #2d3d4e;color:#c3d0dc;border-radius:10px;padding:10px;font-size:14px}',
+   '.dfe-seg button.on{background:#d4a437;color:#101820;border-color:#d4a437;font-weight:800}',
+   '.dfe-actions{display:flex;gap:8px;margin-top:10px}',
+   '.dfe-actions button{flex:1;border-radius:10px;padding:11px;font-size:14px;font-weight:700;border:1px solid #2d3d4e;background:#0f1620;color:#e8eef5}',
+   '.dfe-actions button.main{background:#d4a437;color:#101820;border-color:#d4a437}',
+   '.dfe-msg{margin-top:8px;font-size:13px;color:#e8b04b;min-height:18px}',
+   '.dfe-btns{display:flex;gap:8px;margin-top:10px}',
+   '.dfe-btns button{flex:1;background:#1d2a38;border:1px solid #2d3d4e;color:#e8eef5;border-radius:10px;padding:9px;font-size:13.5px;font-weight:700}',
+   '.dfe-mine{margin-top:10px;border-top:1px dashed #2d3d4e;padding-top:8px}',
+   '.dfe-mine .it{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#c3d0dc;margin:6px 0}',
+   '.dfe-mine .it b{color:#fff}',
+   '.dfe-mine .it .acts{display:flex;gap:6px}',
+   '.dfe-mine .it .acts button{background:#1d2a38;border:1px solid #2d3d4e;color:#c3d0dc;border-radius:8px;padding:5px 8px;font-size:12px}',
+   '.dfe-note{font-size:11.5px;color:#e8b04b;margin-top:2px}',
+   '.dfe-toast{position:fixed;bottom:16px;right:16px;left:16px;background:#1d2a38;border:1px solid #d4a437;border-radius:12px;padding:12px;color:#e8eef5;font-size:13.5px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.4)}',
+   '.dfe-toast .t{display:flex;gap:8px;margin-top:8px}',
+   '.dfe-toast .t button{flex:1;border-radius:10px;padding:10px;font-size:14px;font-weight:800;border:0;background:#d4a437;color:#101820}'
+  ].join('\n');
+  document.head.appendChild(CSS);
+
+  var ST={type:'pay', name:'', amount:'', editing:null};
+
+  function names(){ var out=[], seen={}; document.querySelectorAll('#dfList .df-name').forEach(function(n){ var t=n.textContent.replace('مسدد','').trim(); if(t&&!seen[t]){seen[t]=1;out.push(t);} }); return out; }
+
+  function panelHtml(){
+    var ns=names().map(function(n){ return '<option value="'+esc(n)+'"></option>'; }).join('');
+    return '<h3>'+(ST.type==='add'?'أضف مبلغ':'تسجيل دفع')+'</h3>'+
+      '<div class="dfe-row"><input id="dfeName" list="dfeNames" placeholder="الاسم" value="'+esc(ST.name)+'" autocomplete="off"><datalist id="dfeNames">'+ns+'</datalist></div>'+
+      '<div class="dfe-row"><input id="dfeAmt" type="number" inputmode="decimal" placeholder="المبلغ" value="'+esc(ST.amount)+'"></div>'+
+      '<div class="dfe-seg"><button type="button" data-t="pay" class="'+(ST.type==='pay'?'on':'')+'">دفع</button><button type="button" data-t="add" class="'+(ST.type==='add'?'on':'')+'">أضف مبلغ</button></div>'+
+      '<div class="dfe-actions"><button type="button" class="main" id="dfeSave">تأكيد</button><button type="button" id="dfeCancel">إلغاء</button></div>'+
+      '<div class="dfe-msg" id="dfeMsg"></div>';
+  }
+
+  function openPanel(name,type){
+    ST.name=name||''; ST.type=type||'pay'; ST.amount='';
+    var old=document.getElementById('dfePanel'); if(old) old.remove();
+    var p=document.createElement('div'); p.className='dfe-panel'; p.id='dfePanel'; p.innerHTML=panelHtml();
+    var anchor=document.getElementById('dfeTop');
+    anchor.parentNode.insertBefore(p, anchor.nextSibling);
+    p.querySelectorAll('.dfe-seg button').forEach(function(b){ b.addEventListener('click',function(){ ST.name=document.getElementById('dfeName').value; ST.amount=document.getElementById('dfeAmt').value; openPanel(ST.name,b.getAttribute('data-t')); }); });
+    document.getElementById('dfeCancel').addEventListener('click',function(){ p.remove(); });
+    document.getElementById('dfeSave').addEventListener('click',function(){ onSave(this); });
+  }
+
+  function onSave(btn){
+    var name=(document.getElementById('dfeName').value||'').trim();
+    var amt=Number(document.getElementById('dfeAmt').value);
+    var msg=document.getElementById('dfeMsg');
+    if(!name){ msg.textContent='اكتب الاسم الأول.'; return; }
+    if(!(amt>0)){ msg.textContent='اكتب مبلغ أكبر من صفر.'; return; }
+    var now=Date.now();
+    var dup=entries.filter(function(e){ return !e.deleted && e.name===name && Number(e.amount)===amt && e.type===ST.type && (now-Number(e.atMs||0))<10*60*1000; });
+    if(dup.length && !btn.dataset.forced){
+      btn.dataset.forced='1';
+      msg.textContent='فيه '+typeAr(ST.type)+' بنفس الاسم والمبلغ اتسجل قبل '+Math.round((now-Number(dup[0].atMs||now))/60000)+' دقيقة. لو متأكد دوس «تأكيد» تاني.';
+      return;
+    }
+    var e={id:rid(), type:ST.type, name:name, amount:amt, at:nowTxt(), atMs:now, sent:false, deleted:false};
+    entries.unshift(e); save();
+    btn.disabled=true;
+    var p=document.getElementById('dfePanel'); if(p) p.remove();
+    paintTop(); paintMine();
+    toast(e);
+  }
+
+  function toast(e){
+    var old=document.getElementById('dfeToast'); if(old) old.remove();
+    var d=document.createElement('div'); d.className='dfe-toast'; d.id='dfeToast';
+    d.innerHTML='<div>اتسجل: '+typeAr(e.type)+' · '+esc(e.name)+' · '+num(e.amount)+' ج.م</div>'+
+      '<div class="t"><button type="button" id="dfeCopy">انسخ القيد</button><button type="button" id="dfeShare">مشاركة</button></div>';
+    document.body.appendChild(d);
+    document.getElementById('dfeCopy').addEventListener('click',function(){ copyLine(e); });
+    var sh=document.getElementById('dfeShare');
+    if(navigator.share){ sh.addEventListener('click',function(){ navigator.share({text:lineFor(e)}).then(function(){ markSent(e); },function(){}); }); }
+    else { sh.style.display='none'; }
+    setTimeout(function(){ if(document.getElementById('dfeToast')===d) d.remove(); },12000);
+  }
+  function copyLine(e){
+    var t=lineFor(e);
+    var done=function(){ markSent(e); var b=document.getElementById('dfeCopy'); if(b){ b.textContent='اتنسخ ✓'; } };
+    try{ navigator.clipboard.writeText(t).then(done,function(){ fallbackCopy(t); done(); }); }catch(err){ fallbackCopy(t); done(); }
+  }
+  function fallbackCopy(t){ var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); }
+  function markSent(e){ var x=entries.filter(function(z){return z.id===e.id;})[0]; if(x){ x.sent=true; x.sentAt=nowTxt(); save(); paintMine(); } }
+
+  function paintTop(){
+    var host=document.getElementById('dfeHost'); if(!host) return;
+    host.innerHTML='<div class="dfe-top" id="dfeTop"><button type="button" id="dfeNew">+ قيد جديد</button></div><div id="dfeMine"></div>';
+    document.getElementById('dfeNew').addEventListener('click',function(){ openPanel('', 'pay'); });
+  }
+
+  function paintMine(){
+    var box=document.getElementById('dfeMine'); if(!box) return;
+    var live=entries.filter(function(e){ return !e.deleted; });
+    if(!live.length){ box.innerHTML=''; return; }
+    box.innerHTML='<div class="dfe-panel"><h3>قيودي (لسه محلية)</h3>'+live.slice(0,12).map(function(e){
+      return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?' · اتبعت '+esc(e.sentAt||''):'')+'</span>'+
+        '<span class="acts"><button type="button" data-copy="'+e.id+'">انسخ</button><button type="button" data-del="'+e.id+'">شيل</button></span></div>';
+    }).join('')+'</div>';
+    box.querySelectorAll('[data-copy]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-copy');})[0]; if(e) copyLine(e); }); });
+    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
+  }
+
+  function parseAmt(el){
+    if(!el) return 0;
+    var t=(el.textContent||'').replace(/[^0-9.\-]/g,'');
+    return Number(t)||0;
+  }
+  function deltaFor(name){
+    var d=0;
+    entries.forEach(function(e){ if(e.deleted||e.name!==name) return; d += (e.type==='add'? Number(e.amount)||0 : -(Number(e.amount)||0)); });
+    return Math.round(d*100)/100;
+  }
+  function personFromCard(card){
+    var n=card.querySelector('.df-name'); if(!n) return '';
+    return n.textContent.replace('مسدد','').trim();
+  }
+  function decorate(){
+    document.querySelectorAll('#dfList .df-card').forEach(function(card){
+      var name=personFromCard(card);
+      var totalEl=card.querySelector('.df-total');
+      if(totalEl && card.dataset.dfePub===undefined){ card.dataset.dfePub=String(parseAmt(totalEl)); }
+      var pub=Number(card.dataset.dfePub)||0, dl=deltaFor(name);
+      if(totalEl && dl!==0){
+        totalEl.innerHTML=num(Math.round((pub+dl)*100)/100)+'<span class="df-cur">ج.م</span>';
+        var note=card.querySelector('.dfe-note');
+        if(!note){ note=document.createElement('div'); note.className='dfe-note'; card.querySelector('.df-card-top').appendChild(note); }
+        note.textContent='منها '+num(Math.abs(dl))+' ج.م '+(dl>0?'زيادة':'دفع')+' لسه مش منشورة';
+      }
+      if(card.querySelector('.dfe-btns')) return;
+      var box=document.createElement('div'); box.className='dfe-btns';
+      box.innerHTML='<button type="button" data-act="pay">دفع</button><button type="button" data-act="add">أضف مبلغ</button>';
+      card.appendChild(box);
+      box.querySelector('[data-act=pay]').addEventListener('click',function(){ openPanel(name,'pay'); });
+      box.querySelector('[data-act=add]').addEventListener('click',function(){ openPanel(name,'add'); });
+      var mine=entries.filter(function(e){ return !e.deleted && e.name===name; });
+      if(mine.length){
+        var m=document.createElement('div'); m.className='dfe-mine';
+        m.innerHTML=mine.slice(0,6).map(function(e){ return '<div class="it"><span>'+typeAr(e.type)+' · '+num(e.amount)+' · '+esc(e.at)+(e.sent?' · اتبعت':'')+'</span></div>'; }).join('');
+        card.appendChild(m);
+      }
+    });
+  }
+
+  function boot(){
+    var list=document.getElementById('dfList'); if(!list) return;
+    var host=document.createElement('div'); host.id='dfeHost';
+    var summary=document.getElementById('dfSummary');
+    (summary&&summary.parentNode?summary.parentNode:list.parentNode).insertBefore(host, (summary?summary.nextSibling:list));
+    paintTop(); paintMine();
+    new MutationObserver(function(){ decorate(); }).observe(list,{childList:true});
+    decorate();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+  setInterval(function(){ try{ decorate(); }catch(e){} }, 1500);
+})();
+
+</script>
 </body></html>
