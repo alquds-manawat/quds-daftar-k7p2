@@ -853,7 +853,12 @@ if('serviceWorker' in navigator){
   function nowTxt(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
   function rid(){ return 'q'+Math.random().toString(36).slice(2,6); }
   function typeAr(t){ return t==='pay'?'دفع':(t==='add'?'أجل':'قيد'); }
-  function lineFor(e){ return 'قيد دفتر | '+typeAr(e.type)+' | '+e.name+' | '+num(e.amount)+' | '+e.at+' | #'+e.id; }
+  function lineFor(e){
+    var amt=num(e.amount);
+    if(e.type==='pay') return e.name+' دفع '+amt+' · #'+e.id;
+    if(e.type==='add') return e.name+' عليه '+amt+' · #'+e.id;
+    return e.name+' · '+amt+' · #'+e.id;
+  }
 
   var CSS=document.createElement('style');
   CSS.textContent = [
@@ -934,7 +939,8 @@ if('serviceWorker' in navigator){
     var old=document.getElementById('dfeToast'); if(old) old.remove();
     var d=document.createElement('div'); d.className='dfe-toast'; d.id='dfeToast';
     d.innerHTML='<div>اتسجل: '+typeAr(e.type)+' · '+esc(e.name)+' · '+num(e.amount)+' ج.م</div>'+
-      '<div class="t"><button type="button" id="dfeCopy">انسخ القيد</button><button type="button" id="dfeShare">مشاركة</button></div>';
+      '<div class="prev" style="margin-top:8px;padding:8px;border-radius:8px;background:#0f1620;border:1px solid #2d3d4e;color:#fff;font-size:14px">'+esc(lineFor(e))+'</div>'+
+      '<div class="t"><button type="button" id="dfeCopy">انسخ السطر</button><button type="button" id="dfeShare">مشاركة</button></div>';
     document.body.appendChild(d);
     document.getElementById('dfeCopy').addEventListener('click',function(){ copyLine(e); });
     var sh=document.getElementById('dfeShare');
