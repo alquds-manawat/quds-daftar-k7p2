@@ -984,7 +984,6 @@ if('serviceWorker' in navigator){
   }
   function decorate(){
     document.querySelectorAll('#dfList .df-card').forEach(function(card){
-      if(card.querySelector('.dfe-btns')) return;
       var name=personFromCard(card);
       var totalEl=card.querySelector('.df-total');
       if(totalEl && card.dataset.dfePub===undefined){ card.dataset.dfePub=String(parseAmt(totalEl)); }
@@ -995,6 +994,7 @@ if('serviceWorker' in navigator){
         if(!note){ note=document.createElement('div'); note.className='dfe-note'; card.querySelector('.df-card-top').appendChild(note); }
         note.textContent='منها '+num(Math.abs(dl))+' ج.م '+(dl>0?'زيادة':'دفع')+' لسه مش منشورة';
       }
+      if(card.querySelector('.dfe-btns')) return;
       var box=document.createElement('div'); box.className='dfe-btns';
       box.innerHTML='<button type="button" data-act="pay">دفع</button><button type="button" data-act="add">أضف مبلغ</button>';
       card.appendChild(box);
