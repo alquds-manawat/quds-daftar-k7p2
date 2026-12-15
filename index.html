@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 15 ديسمبر 2026 — 11:20 م';
+var BUILD = 'نسخة 15 ديسمبر 2026 — 11:35 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -904,13 +904,18 @@ if('serviceWorker' in navigator){
       '<div class="dfe-msg" id="dfeMsg"></div>';
   }
 
-  function openPanel(name,type){
+  var PANEL_CARD=null;
+  function openPanel(name,type,card){
     ST.name=name||''; ST.type=type||'pay'; ST.amount='';
+    PANEL_CARD=(card===null)?null:(card||PANEL_CARD||null);
     var old=document.getElementById('dfePanel'); if(old) old.remove();
     var p=document.createElement('div'); p.className='dfe-panel'; p.id='dfePanel'; p.innerHTML=panelHtml();
     var anchor=document.getElementById('dfeTop');
-    anchor.parentNode.insertBefore(p, anchor.nextSibling);
-    p.querySelectorAll('.dfe-seg button').forEach(function(b){ b.addEventListener('click',function(){ ST.name=document.getElementById('dfeName').value; ST.amount=document.getElementById('dfeAmt').value; openPanel(ST.name,b.getAttribute('data-t')); }); });
+    if(PANEL_CARD && PANEL_CARD.parentNode){ PANEL_CARD.appendChild(p); }
+    else if(anchor && anchor.parentNode){ anchor.parentNode.insertBefore(p, anchor.nextSibling); }
+    else return;
+    try{ p.scrollIntoView({block:'center'}); }catch(e){}
+    p.querySelectorAll('.dfe-seg button').forEach(function(b){ b.addEventListener('click',function(){ ST.name=document.getElementById('dfeName').value; ST.amount=document.getElementById('dfeAmt').value; openPanel(ST.name,b.getAttribute('data-t'),PANEL_CARD); }); });
     document.getElementById('dfeCancel').addEventListener('click',function(){ p.remove(); });
     document.getElementById('dfeSave').addEventListener('click',function(){ onSave(this); });
   }
@@ -993,7 +998,7 @@ if('serviceWorker' in navigator){
   function paintTop(){
     var host=document.getElementById('dfeHost'); if(!host) return;
     host.innerHTML='<div class="dfe-top" id="dfeTop"><button type="button" id="dfeNew">+ قيد جديد</button></div><div class="dfe-err" id="dfeErr" hidden></div><div id="dfeMine"></div>';
-    document.getElementById('dfeNew').addEventListener('click',function(){ openPanel('', 'pay'); });
+    document.getElementById('dfeNew').addEventListener('click',function(){ openPanel('', 'pay', null); });
   }
 
   function paintMine(){
@@ -1039,8 +1044,8 @@ if('serviceWorker' in navigator){
       var box=document.createElement('div'); box.className='dfe-btns';
       box.innerHTML='<button type="button" data-act="pay">دفع</button><button type="button" data-act="add">أضف مبلغ</button>';
       card.appendChild(box);
-      box.querySelector('[data-act=pay]').addEventListener('click',function(){ openPanel(name,'pay'); });
-      box.querySelector('[data-act=add]').addEventListener('click',function(){ openPanel(name,'add'); });
+      box.querySelector('[data-act=pay]').addEventListener('click',function(){ openPanel(name,'pay',card); });
+      box.querySelector('[data-act=add]').addEventListener('click',function(){ openPanel(name,'add',card); });
       var mine=entries.filter(function(e){ return !e.deleted && e.name===name; });
       if(mine.length){
         var m=document.createElement('div'); m.className='dfe-mine';
