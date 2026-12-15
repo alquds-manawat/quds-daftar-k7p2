@@ -877,7 +877,7 @@ if('serviceWorker' in navigator){
 
   function signIn(p){
     return load().then(function(m){
-      return m.a.signInWithEmailAndPassword(m.auth, EMAIL, p).then(function(cr){ return cr.user; });
+      return m.a.signInWithEmailAndPassword(m.auth, EMAIL, p).then(function(cr){ setPin(p); return cr.user; });
     });
   }
 
@@ -893,7 +893,25 @@ if('serviceWorker' in navigator){
     });
   }
 
+  function all(){
+    return load().then(function(m){
+      var ensure = m.auth.currentUser ? Promise.resolve(m.auth.currentUser) : Promise.resolve(null);
+      return ensure.then(function(){
+        if(!m.auth.currentUser) return {ok:false, reason:'auth'};
+        return m.f.getDocs(m.f.collection(m.db,COL)).then(function(qs){
+          var out=[];
+          qs.forEach(function(d){ var v=d.data()||{}; out.push({id:String(v.id||d.id), docId:d.id, type:v.type, name:v.name, amount:v.amount, at:v.at, atMs:v.atMs}); });
+          return {ok:true, count:out.length, entries:out};
+        });
+      });
+    }).catch(function(err){
+      var code=String((err&&err.code)||'');
+      if(code==='permission-denied') return {ok:false, reason:'auth', code:code};
+      return {ok:false, reason:'net', code:code||String(err&&err.message||'')};
+    });
+  }
   window.QDS={
+    all:all,
     ready:function(){ return load().then(function(){ return true; }).catch(function(){ return false; }); },
     push:function(e){
       if(busy) return Promise.resolve({ok:false, reason:'busy'});
