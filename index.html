@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 11:20 ص';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 11:30 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -1004,8 +1004,9 @@ if('serviceWorker' in navigator){
       return Promise.resolve(pre).then(function(ch){
         if(ch && ch.ok && ch.exists){ markSentLocal(e.id); return step(); }
         return pushWithTimeout(e).then(function(r){
-          if(r && r.ok){ markSentLocal(e.id); showErr(''); }
-          else { noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل'); }
+          if(r && r.ok){ markSentLocal(e.id); showErr(''); return step(); }
+          noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل');
+          if(r && r.reason==='nopin'){ askPin(); FLUSHING=false; return; }
           return step();
         });
       });
