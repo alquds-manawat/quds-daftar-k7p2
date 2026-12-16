@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 04:30 م';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 04:35 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -975,20 +975,28 @@ if('serviceWorker' in navigator){
   function pushToServer(e){
     return pushWithTimeout(e).then(function(r){
       if(r && r.ok){ markSentLocal(e.id); showErr(''); return r; }
+      if(r && r.reason==='busy'){
+        if(!RETRY_T[e.id]){ RETRY_T[e.id]=setTimeout(function(){ delete RETRY_T[e.id]; pushToServer(e); },2500); }
+        return r;
+      }
       noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل');
-      scheduleRetry(e);
-      if(r && r.reason==='auth'){ showErr('حساب الكتابة محتاج يتحدّث. قول لمحمد يظبطه — لحد ساعتها القيود بتتحفظ هنا ومش هتضيع.'); }
-      else if(r && r.reason==='nopin'){ askPin(); }
-      else { showErr('السيرفر مش راضي يرفع دلوقتي — القيد اتحفظ هنا وهيرفع لوحده. لو فضل كده، اضغط عليه وارفع تاني.'); }
-      toastFail(e);
-      return r;
+      var chk=(window.QDS&&window.QDS.exists)?window.QDS.exists(e.id):Promise.resolve({ok:false});
+      return Promise.resolve(chk).then(function(ch){
+        if(ch && ch.ok && ch.exists){ markSentLocal(e.id); showErr(''); return r; }
+        scheduleRetry(e);
+        if(r && r.reason==='nopin'){ askPin(); }
+        else if(r && r.reason==='auth'){ showErr('الدخول محتاج يتجدد — اقفل الصفحة وافتحها تاني، والقيود محفوظة هنا ومش هتضيع.'); }
+        else { showErr('لسه هيترفع لوحده — أو دوس ابعت.'); }
+        toastFail(e);
+        return r;
+      });
     });
   }
   var RETRY_T={}, FLUSHING=false;
   function scheduleRetry(e){
     var n=(e.tries||1);
-    if(n>5) return;
-    var wait=Math.min(3000*Math.pow(2,n-1),60000);
+    if(n>8) return;
+    var wait=Math.min(4000*Math.pow(2,Math.min(n-1,4)),120000);
     if(RETRY_T[e.id]) return;
     RETRY_T[e.id]=setTimeout(function(){ delete RETRY_T[e.id]; pushToServer(e); },wait);
   }
@@ -1042,15 +1050,13 @@ if('serviceWorker' in navigator){
   function toastFail(e){
     var old=document.getElementById('dfeToast'); if(old) old.remove();
     var d=document.createElement('div'); d.className='dfe-toast'; d.id='dfeToast';
-    d.innerHTML='<div style="font-weight:800;color:#f0c9c9">السيرفر مش راضي، السطر ده ابعته لمحمد</div>'+
+    d.innerHTML='<div style="font-weight:800;color:#e8b04b">لسه هيترفع لوحده، أو دوس ابعت</div>'+
       '<div class="prev" style="margin-top:8px;padding:8px;border-radius:8px;background:#0f1620;border:1px solid #2d3d4e;color:#fff;font-size:14px">'+esc(lineFor(e))+'</div>'+
-      '<div class="t"><button type="button" id="dfeCopy">انسخ السطر</button><button type="button" id="dfeShare">مشاركة</button></div>';
+      '<div class="t"><button type="button" id="dfeRetry">ابعت</button></div>';
     document.body.appendChild(d);
-    document.getElementById('dfeCopy').addEventListener('click',function(){ copyLine(e); });
-    var sh=document.getElementById('dfeShare');
-    if(navigator.share){ sh.addEventListener('click',function(){ navigator.share({text:lineFor(e)}).catch(function(){}); }); }
-    else { sh.style.display='none'; }
-    setTimeout(function(){ if(document.getElementById('dfeToast')===d) d.remove(); },30000);
+    var rb=document.getElementById('dfeRetry');
+    if(rb) rb.addEventListener('click',function(){ if(document.getElementById('dfeToast')===d) d.remove(); showErr('بيرفع...'); var x=entries.filter(function(z){return z.id===e.id;})[0]||e; delete RETRY_T[e.id]; pushToServer(x); });
+    setTimeout(function(){ if(document.getElementById('dfeToast')===d) d.remove(); },20000);
   }
 
   function copyLine(e){
@@ -1064,14 +1070,14 @@ if('serviceWorker' in navigator){
   function paintTop(){
     var host=document.getElementById('dfeHost'); if(!host) return;
     var np=pending().length;
-    host.innerHTML='<div class="dfe-top" id="dfeTop"><button type="button" id="dfeNew">+ قيد جديد</button>'+(np?'<div class="dfe-note" style="margin-top:8px;font-size:12.5px">فيه '+np+' قيد مستني يترفع — بيعيد المحاولة لوحده كل 15 ثانية.</div>':'')+'</div><div class="dfe-err" id="dfeErr" hidden></div><div id="dfeMine"></div>';
+    host.innerHTML='<div class="dfe-top" id="dfeTop"><button type="button" id="dfeNew">+ قيد جديد</button>'+(np?'<div class="dfe-note" style="margin-top:8px;font-size:12.5px">فيه '+np+' قيد مستني يترفع — هيترفع لوحده أول ما النت يرجع.</div>':'')+'</div><div class="dfe-err" id="dfeErr" hidden></div><div id="dfeMine"></div>';
     document.getElementById('dfeNew').addEventListener('click',function(){ openPanel('', 'pay', null); });
   }
 
   var MINE_OPEN=false, MINE_ALL=false;
   function mineItem(e){
     return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b> · '+num(e.amount)+' ج.م · '+esc(e.at)+(e.sent?(' · اتبعت '+esc(e.sentAt||'')):' · لسه مستني')+(e.note?(' · '+esc(e.note)):'')+'</span>'+
-      '<span class="acts">'+(e.sent?'':'<button type="button" data-retry="'+e.id+'">ابعت</button><button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>'+(e.sent?'':'<div class="dfe-note">'+(e.lastWhy?('لسه مستني · آخر محاولة '+esc(e.lastTry||'')+' · '+esc(e.lastWhy)):'لسه مستني')+'</div>');
+      '<span class="acts">'+(e.sent?'':'<button type="button" data-retry="'+e.id+'">ابعت</button><button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>'+(e.sent?'':'<div class="dfe-note">لسه مستني — هيترفع لوحده</div>');
   }
   function paintMine(){
     var box=document.getElementById('dfeMine'); if(!box) return;
@@ -1090,7 +1096,7 @@ if('serviceWorker' in navigator){
     document.getElementById('dfeMineTgl').addEventListener('click',function(){ MINE_OPEN=!MINE_OPEN; paintMine(); });
     var all=document.getElementById('dfeMineAll'); if(all){ all.addEventListener('click',function(){ MINE_ALL=true; paintMine(); }); }
     box.querySelectorAll('[data-retry]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-retry');})[0]; if(e){ showErr('بيرفع...'); pushToServer(e); } }); });
-    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(e.sent){ showErr('القيد ده اتبعت خلاص — مش هينفع يتشال من هنا. لو غلط، قول لمحمد يشيله من الدفتر.'); return; } if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
+    box.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var e=entries.filter(function(z){return z.id===b.getAttribute('data-del');})[0]; if(!e) return; if(e.sent){ showErr('القيد ده اتبعت خلاص — مش هينفع يتشال من هنا. لو غلط، اعمله من الدفتر.'); return; } if(!confirm('تشيل '+typeAr(e.type)+' '+e.name+' '+num(e.amount)+'؟')) return; e.deleted=true; e.deletedAt=nowTxt(); save(); paintMine(); }); });
   }
 
   function parseAmt(el){
@@ -1222,7 +1228,7 @@ if('serviceWorker' in navigator){
   var EMAIL="daftar@quds-daftar.app";
   var COL=(window.QDS_COL||"entries");
   var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
-  var mods=null, busy=false;
+  var mods=null, busy=false, busyAt=0;
 
   function load(){
     if(mods) return Promise.resolve(mods);
@@ -1301,10 +1307,11 @@ if('serviceWorker' in navigator){
     exists:exists,
     ready:function(){ return load().then(function(){ return true; }).catch(function(){ return false; }); },
     push:function(e){
-      if(busy) return Promise.resolve({ok:false, reason:'busy'});
+      if(busy && (Date.now()-(busyAt||0))<20000) return Promise.resolve({ok:false, reason:'busy'});
+      busy=false;
       var p=pin();
       if(!p) return Promise.resolve({ok:false, reason:'nopin'});
-      busy=true;
+      busy=true; busyAt=Date.now();
       return push(e,p).then(function(){ busy=false; return {ok:true}; })
         .catch(function(err){
           busy=false;
