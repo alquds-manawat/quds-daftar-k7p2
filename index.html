@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 11:15 ص';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 11:20 ص';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -949,6 +949,7 @@ if('serviceWorker' in navigator){
     btn.disabled=true;
     var p=document.getElementById('dfePanel'); if(p) p.remove();
     paintTop(); paintMine();
+    try{ decorateShop(); }catch(err){}
     toast(e);
     pushToServer(e);
     try{ flush(); }catch(err){}
@@ -977,6 +978,7 @@ if('serviceWorker' in navigator){
       noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل');
       scheduleRetry(e);
       if(r && r.reason==='auth'){ showErr('حساب الكتابة محتاج يتحدّث. قول لمحمد يظبطه — لحد ساعتها القيود بتتحفظ هنا ومش هتضيع.'); }
+      else if(r && r.reason==='nopin'){ askPin(); }
       else { showErr('السيرفر مش راضي يرفع دلوقتي — القيد اتحفظ هنا وهيرفع لوحده. لو فضل كده، اضغط عليه وارفع تاني.'); }
       toastFail(e);
       return r;
@@ -1009,6 +1011,21 @@ if('serviceWorker' in navigator){
       });
     }
     return step().then(function(){ FLUSHING=false; }, function(){ FLUSHING=false; });
+  }
+  function askPin(){
+    var el=document.getElementById('dfeErr'); if(!el) return;
+    el.hidden=false;
+    el.innerHTML='<div style="margin-bottom:6px">اكتب كلمة السر عشان القيود تترفع لوحدها</div>'+
+      '<input id="dfePin2" type="password" style="width:100%;padding:9px;border-radius:9px;border:1px solid #7a3b3b;background:#0f1620;color:#fff;font-size:15px">'+
+      '<button type="button" id="dfePinGo" style="margin-top:6px;width:100%;padding:9px;border-radius:9px;background:#d4a437;color:#101820;font-weight:800;border:0">تمام</button>';
+    var go=document.getElementById('dfePinGo');
+    if(go) go.addEventListener('click',function(){
+      var v=(document.getElementById('dfePin2')||{}).value||'';
+      if(!v) return;
+      try{ sessionStorage.setItem('qds_write_pin', v); }catch(e){}
+      el.hidden=true; el.textContent='';
+      try{ flush(); }catch(e){}
+    });
   }
   function showErr(msg){
     var el=document.getElementById('dfeErr'); if(!el) return;
