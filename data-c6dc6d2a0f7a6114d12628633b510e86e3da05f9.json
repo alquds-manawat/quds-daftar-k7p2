@@ -3,8 +3,8 @@
  "currency": "EGP",
  "totals": {
   "total": 1574828,
-  "paid": 1163866,
-  "remaining": 410962,
+  "paid": 1164181,
+  "remaining": 410647,
   "names": 65
  },
  "people": [
@@ -717,13 +717,13 @@
   {
    "name": "علاء البنا",
    "total": 315,
-   "paid": 0,
-   "remaining": 315,
+   "paid": 315,
+   "remaining": 0,
    "entries": [
     {
      "amount": 315,
-     "paid": 0,
-     "note": "أجل جديد · 315 ج (الأحد 13 ديسمبر)",
+     "paid": 315,
+     "note": "أجل جديد · 315 ج (الأحد 13 ديسمبر) · جاب 315 ج يوم 16 ديسمبر (قيد #qnjwu)، سدّد",
      "day": "الأحد 13 ديسمبر 2026"
     }
    ]
@@ -1258,6 +1258,7 @@
   "q9m8p",
   "qacqu",
   "qipb3",
+  "qnjwu",
   "qx6xi",
   "qzoji"
  ]
