@@ -2,9 +2,9 @@
  "date": "2026-12-16",
  "currency": "EGP",
  "totals": {
-  "total": 1574623,
+  "total": 1574728,
   "paid": 1163866,
-  "remaining": 410757,
+  "remaining": 410862,
   "names": 65
  },
  "people": [
@@ -316,14 +316,14 @@
   },
   {
    "name": "نوال",
-   "total": 7940,
+   "total": 8045,
    "paid": 6825,
-   "remaining": 1115,
+   "remaining": 1220,
    "entries": [
     {
-     "amount": 310,
+     "amount": 415,
      "paid": 0,
-     "note": "أجل جديد · 310 ج (الأربعاء 16 ديسمبر) · قيد #q8ugz",
+     "note": "أجل جديد · 415 ج (الأربعاء 16 ديسمبر): 310 ج + 105 ج · قيد #q8ugz و#qzoji",
      "day": "الأربعاء 16 ديسمبر 2026"
     },
     {
@@ -1252,6 +1252,7 @@
   "q9m8p",
   "qacqu",
   "qipb3",
-  "qx6xi"
+  "qx6xi",
+  "qzoji"
  ]
 }
