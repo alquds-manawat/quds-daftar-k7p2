@@ -2,9 +2,9 @@
  "date": "2026-12-16",
  "currency": "EGP",
  "totals": {
-  "total": 1574828,
+  "total": 1575128,
   "paid": 1164181,
-  "remaining": 410647,
+  "remaining": 410947,
   "names": 65
  },
  "people": [
@@ -400,14 +400,14 @@
   },
   {
    "name": "احمد ابراهيم",
-   "total": 3945,
+   "total": 4245,
    "paid": 0,
-   "remaining": 3945,
+   "remaining": 4245,
    "entries": [
     {
-     "amount": 100,
+     "amount": 400,
      "paid": 0,
-     "note": "سحب شخصي من درج المحل · 100 ج (الأربعاء 16 ديسمبر)",
+     "note": "سحب شخصي 100 ج من درج المحل + أجل شخصي 300 ج (قيد #qosdt) — الأربعاء 16 ديسمبر",
      "day": "الأربعاء 16 ديسمبر 2026"
     },
     {
@@ -1259,6 +1259,7 @@
   "qacqu",
   "qipb3",
   "qnjwu",
+  "qosdt",
   "qx6xi",
   "qzoji"
  ]
