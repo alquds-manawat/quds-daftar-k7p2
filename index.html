@@ -432,7 +432,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 16 ديسمبر 2026 — 04:35 م';
+var BUILD = 'نسخة 16 ديسمبر 2026 — 04:40 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -985,7 +985,7 @@ if('serviceWorker' in navigator){
         if(ch && ch.ok && ch.exists){ markSentLocal(e.id); showErr(''); return r; }
         scheduleRetry(e);
         if(r && r.reason==='nopin'){ askPin(); }
-        else if(r && r.reason==='auth'){ showErr('الدخول محتاج يتجدد — اقفل الصفحة وافتحها تاني، والقيود محفوظة هنا ومش هتضيع.'); }
+        else if(r && r.reason==='auth' && String(r.code||'').indexOf('auth/')===0){ showErr('الدخول محتاج يتجدد — اقفل الصفحة وافتحها تاني، والقيود محفوظة هنا ومش هتضيع.'); }
         else { showErr('لسه هيترفع لوحده — أو دوس ابعت.'); }
         toastFail(e);
         return r;
@@ -1293,7 +1293,8 @@ if('serviceWorker' in navigator){
   function exists(id){
     return load().then(function(m){
       if(!m.auth.currentUser) return {ok:false, reason:'auth'};
-      return m.f.getDoc(m.f.doc(m.db,COL,String(id))).then(function(snap){
+      var getter=(m.f.getDocFromServer||m.f.getDoc);
+      return getter(m.f.doc(m.db,COL,String(id))).then(function(snap){
         return {ok:true, exists:!!snap.exists()};
       });
     }).catch(function(err){
