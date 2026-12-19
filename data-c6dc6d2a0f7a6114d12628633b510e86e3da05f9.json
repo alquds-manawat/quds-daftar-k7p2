@@ -2,9 +2,9 @@
  "date": "2026-12-19",
  "currency": "EGP",
  "totals": {
-  "total": 1737288,
+  "total": 1737488,
   "paid": 1328761,
-  "remaining": 408527,
+  "remaining": 408727,
   "names": 71
  },
  "people": [
@@ -316,10 +316,16 @@
   },
   {
    "name": "احمد ابراهيم",
-   "total": 4755,
+   "total": 4955,
    "paid": 0,
-   "remaining": 4755,
+   "remaining": 4955,
    "entries": [
+    {
+     "amount": 200,
+     "paid": 0,
+     "note": "سحب شخصي · 200 ج من درج المحل (السبت 19 ديسمبر 7:21 م)",
+     "day": "السبت 19 ديسمبر 2026"
+    },
     {
      "amount": 110,
      "paid": 0,
