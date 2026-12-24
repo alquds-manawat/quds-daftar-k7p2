@@ -214,16 +214,7 @@ html, body { margin: 0; min-height: 100%; background: #0f1722; }
 .df-lock .hq-card .df-unlock{width:100%;box-sizing:border-box}
 .df-lock .hq-brand{margin-top:auto}
 </style>
-<style>
-/* ===== شريط القيود المستنية (ثابت فوق) ===== */
-#dfeSticky{display:none;position:sticky;top:0;z-index:99999;background:#8a2b2b;color:#fff;border-bottom:2px solid #d4a437;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#dfeSticky.on{display:block}
-#dfeSticky .in{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:900px;margin:0 auto}
-#dfeSticky .tx{flex:1;font-size:14.5px;font-weight:800;line-height:1.45}
-#dfeSticky .tx b{color:#ffd76a;font-size:17px;padding:0 2px}
-#dfeSticky .sub{display:block;font-size:11.5px;font-weight:600;color:#ffdcdc;margin-top:3px}
-#dfeSticky button{background:#d4a437;color:#101820;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:800;white-space:nowrap}
-</style></head><body><div id="dfeSticky" role="status" aria-live="polite"><div class="in"><span class="tx" id="dfeStickyTx"></span><button type="button" id="dfeStickyGo">ابعت دلوقتي</button></div></div><div class="df-root">
+</head><body><div class="df-root">
 <div class="df-lock" id="dfLock">
   <div class="hq-head">
   <div class="df-logo"><img src="/quds-hub/2-icon-192.png" alt="شعار محل القدس" width="104" height="104"></div>
@@ -449,7 +440,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 24 ديسمبر 2026 — 11:09 م';
+var BUILD = 'نسخة 24 ديسمبر 2026 — 11:21 م';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -458,7 +449,7 @@ function b64buf(str){
 }
 function blobUrl(){
   /* كل مرة لينك مختلف عشان مفيش كاش من المتصفح ولا من سيرفر جيت هب */
-  return 'https://alquds-manawat.github.io/quds-daftar-k7p2/daftar.json?v=' + Date.now() + '.' + Math.random().toString(36).slice(2, 7);
+  return 'daftar.json?v=' + Date.now() + '.' + Math.random().toString(36).slice(2, 7);
 }
 function loadBlob(force){
   if(BLOB && !force){ return Promise.resolve(BLOB); }
@@ -1105,34 +1096,6 @@ if('serviceWorker' in navigator){
   function fallbackCopy(t){ var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); }
   function markSent(e){ var x=entries.filter(function(z){return z.id===e.id;})[0]; if(x){ x.sent=true; x.sentAt=nowTxt(); save(); paintMine(); } }
 
-  var STICKY_N=0;
-  function stickyWhy(){
-    var q=pending();
-    for(var i=q.length-1;i>=0;i--){ if(q[i].lastWhy) return String(q[i].lastWhy).slice(0,60); }
-    return '';
-  }
-  function paintSticky(){
-    var bar=document.getElementById('dfeSticky'); if(!bar) return;
-    var np=0;
-    try{ np=pending().length; }catch(e){ np=0; }
-    STICKY_N=np;
-    if(!np){ bar.classList.remove('on'); return; }
-    bar.classList.add('on');
-    var tx=document.getElementById('dfeStickyTx');
-    if(!tx) return;
-    var why=stickyWhy();
-    tx.innerHTML='فيه <b>'+np+'</b> قيد مستني الرفع'+
-      '<span class="sub">'+(why?('آخر محاولة فشلت ('+esc(why)+') — هيعيد لوحده كل دقيقة'):'هيترفع لوحده — أو دوس «ابعت دلوقتي»')+'</span>';
-  }
-  function bindSticky(){
-    var b=document.getElementById('dfeStickyGo');
-    if(!b || b.__dfeBound) return;
-    b.__dfeBound=1;
-    b.addEventListener('click',function(){ showErr('بيرفع...'); try{ flush(); }catch(e){} paintSticky(); });
-  }
-  var _dfePaintTop=paintTop, _dfePaintMine=paintMine;
-  paintTop=function(){ _dfePaintTop(); try{ paintSticky(); bindSticky(); }catch(e){} };
-  paintMine=function(){ _dfePaintMine(); try{ paintSticky(); bindSticky(); }catch(e){} };
   function paintTop(){
     var host=document.getElementById('dfeHost'); if(!host) return;
     var np=pending().length;
@@ -1305,7 +1268,7 @@ if('serviceWorker' in navigator){
     });
   }
 
-  setInterval(function(){ try{ flush(); }catch(e){} }, 60000);
+  setInterval(function(){ try{ flush(); }catch(e){} }, 15000);
   window.addEventListener('online', function(){ try{ flush(); }catch(e){} });
   document.addEventListener('visibilitychange', function(){ try{ if(!document.hidden) flush(); }catch(e){} });
   window.addEventListener('pagehide', function(){ try{ pending().forEach(function(x){ try{ if(window.QDS) window.QDS.push(x); }catch(e){} }); }catch(e){} });
@@ -1438,9 +1401,4 @@ if('serviceWorker' in navigator){
 })();
 
 </script>
-<script>/* demo only: stub the Firestore push so no real data is touched */
-(function(){var q=location.search;var m=/stub=(fail|ok)/.exec(q);if(!m)return;window.__dfStub=m[1];
-function hook(){if(window.QDS&&window.QDS.push){window.QDS.push=function(){return Promise.resolve(window.__dfStub==='ok'?{ok:true}:{ok:false,reason:'net-test'});};return true;}return false;}
-if(!hook()){var t=setInterval(function(){if(hook())clearInterval(t);},100);}
-})();</script>
 </body></html>
