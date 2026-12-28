@@ -449,7 +449,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 28 ديسمبر 2026 — 10:24 م';
+var BUILD = 'نسخة 28 ديسمبر 2026 — نشر فوري ٢ (جيل 10:24 م)';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -490,6 +490,7 @@ function decryptWith(pin, force){
 function blobFp(b){ try { return (b&&b.ciphertext)?(String(b.ciphertext.length)+'.'+String(b.salt||'')+'.'+String(b.iv||'')):''; } catch(e){ return ''; } }
 function dropCached(){ try{ sessionStorage.removeItem('df_unlocked'); sessionStorage.removeItem('df_unlocked_fp'); }catch(e){} }
 function showApp(data){
+  try{ window.__dfBaseData=data; sessionStorage.setItem('df_base_light', JSON.stringify({totals:(data&&data.totals)||{},people:((data&&data.people)||[]).map(function(x){return {name:x.name,remaining:x.remaining,total:x.total,paid:x.paid};}),shopOwesCustomers:(data&&data.shopOwesCustomers)||[],publishedEntryIds:(data&&data.publishedEntryIds)||[],date:(data&&data.date)||''})); }catch(e){}
   document.getElementById('dfLock').hidden = true;
   document.getElementById('dfApp').hidden = false;
   render(data);
@@ -1282,11 +1283,11 @@ function dfNotLedger(x){
   var MANUAL_IDS=['quwvo'];
   function refreshPub(){
     var raw='';
-    try{ raw=sessionStorage.getItem('df_unlocked')||''; }catch(e){ raw=''; }
+    try{ raw=(sessionStorage.getItem('df_unlocked')||'')+'\n'+(sessionStorage.getItem('df_base_light')||''); }catch(e){ raw=''; }
     if(raw===PUB_KEY) return PUB;
     PUB_KEY=raw; PUB={};
     if(raw){
-      try{ var d=JSON.parse(raw); (d.publishedEntryIds||[]).forEach(function(x){ PUB[String(x).replace('#','')]=1; }); }catch(e){}
+      raw.split('\n').forEach(function(part){ try{ var d=JSON.parse(part); (d.publishedEntryIds||[]).forEach(function(x){ PUB[String(x).replace('#','')]=1; }); }catch(e){} });
       var m=raw.match(/#[A-Za-z0-9]{4,12}/g)||[];
       m.forEach(function(x){ PUB[x.slice(1)]=1; });
     }
@@ -1303,7 +1304,10 @@ function dfNotLedger(x){
     return n.textContent.replace('مسدد','').trim();
   }
   function baseData(){
-    try{ return JSON.parse(sessionStorage.getItem('df_unlocked')||'null'); }catch(e){ return null; }
+    if(window.__dfBaseData && window.__dfBaseData.totals) return window.__dfBaseData;
+    try{ var d=JSON.parse(sessionStorage.getItem('df_unlocked')||'null'); if(d&&d.totals) return d; }catch(e){}
+    try{ var l=JSON.parse(sessionStorage.getItem('df_base_light')||'null'); if(l&&l.totals) return l; }catch(e){}
+    return null;
   }
   function instant(){ refreshPub(); return dfInstantAdjust(baseData(), entries, PUB); }
   var LAST_SUM_SIG='';
@@ -1311,7 +1315,7 @@ function dfNotLedger(x){
     var sum=document.getElementById('dfSummary'); if(!sum) return;
     var data=baseData(); if(!data||!data.totals) return;
     var sig=[adj.remaining,adj.shop,adj.names].join('|');
-    if(sig!==LAST_SUM_SIG){
+    if(true){
       LAST_SUM_SIG=sig;
       sum.innerHTML=
         '<div class="df-sum"><span>إجمالي الأواجل</span><b>'+num(adj.remaining)+'</b></div>'+
@@ -1397,6 +1401,7 @@ function dfNotLedger(x){
     });
   }
   function decorate(){
+    try{ var fresh=JSON.parse(localStorage.getItem(LS)||'[]')||[]; if(Array.isArray(fresh)) entries=fresh.filter(function(e){ return !dfNotLedger(e); }); }catch(e){}
     var adj=instant();
     try{ paintSummary(adj); }catch(e){}
     try{ decorateShop(adj); }catch(e){}
