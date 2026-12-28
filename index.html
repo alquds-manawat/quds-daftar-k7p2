@@ -449,7 +449,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 28 ديسمبر 2026 — 4:55 م';
+var BUILD = 'نسخة 28 ديسمبر 2026 — رفع فوري 2';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -632,7 +632,7 @@ function bioUnlock(){
   }).then(function(prf){
     return bioUnwrap(prf, blob).then(function(pass){
       return decryptWith(pass).then(function(data){
-        BIO_PASS = pass;
+        BIO_PASS = pass; try{ sessionStorage.setItem('qds_write_pin', pass); }catch(e){}
         try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
         showApp(data);
         bioAfterUnlock();
@@ -672,7 +672,7 @@ function bioConditional(){
       if(!prf){ return; }
       return bioUnwrap(prf, blob).then(function(pass){
         return decryptWith(pass).then(function(data){
-          BIO_PASS = pass;
+          BIO_PASS = pass; try{ sessionStorage.setItem('qds_write_pin', pass); }catch(e){}
           try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
           showApp(data);
           bioAfterUnlock();
@@ -730,7 +730,7 @@ function bioArm(pass){
   });
 }
 function bioAfterPassphraseUnlock(pass){
-  BIO_PASS = pass;
+  BIO_PASS = pass; try{ sessionStorage.setItem('qds_write_pin', pass); }catch(e){}
   var blob = bioRead(), chk = null;
   if(!blob){ bioAfterUnlock(); return; }
   try { chk = localStorage.getItem(BIO_PWC); } catch(e){}
@@ -1061,19 +1061,23 @@ if('serviceWorker' in navigator){
   }
   try{ window.__dfFlush = flush; }catch(e){}
   function askPin(){
-    var el=document.getElementById('dfeErr'); if(!el) return;
-    el.hidden=false;
-    el.innerHTML='<div style="margin-bottom:6px">اكتب كلمة السر عشان القيود تترفع لوحدها</div>'+
-      '<input id="dfePin2" type="password" style="width:100%;padding:9px;border-radius:9px;border:1px solid #7a3b3b;background:#0f1620;color:#fff;font-size:15px">'+
-      '<button type="button" id="dfePinGo" style="margin-top:6px;width:100%;padding:9px;border-radius:9px;background:#d4a437;color:#101820;font-weight:800;border:0">تمام</button>';
-    var go=document.getElementById('dfePinGo');
-    if(go) go.addEventListener('click',function(){
-      var v=(document.getElementById('dfePin2')||{}).value||'';
-      if(!v) return;
+    if(document.getElementById('dfePinBox')) return;
+    var el=document.createElement('div'); el.id='dfePinBox';
+    el.style.cssText='position:fixed;inset-inline:12px;bottom:14px;z-index:100000;background:#3a1d1d;color:#ffd9d9;border:1px solid #d4a437;border-radius:14px;padding:14px;font:800 14px/1.6 Cairo,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+    el.innerHTML='<div style="margin-bottom:8px">اكتب كلمة سر الدفتر مرة واحدة عشان القيد المستني يترفع على طول</div>'+
+      '<input id="dfePin2" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #7a3b3b;background:#0f1620;color:#fff;font-size:16px">'+
+      '<button type="button" id="dfePinGo" style="margin-top:8px;width:100%;padding:11px;border-radius:9px;background:#d4a437;color:#101820;font-weight:800;border:0;font-size:15px">ابعت القيد دلوقتي</button>';
+    document.body.appendChild(el);
+    var inp=document.getElementById('dfePin2');
+    var go=function(){
+      var v=(inp&&inp.value)||'';
+      if(!v){ if(inp) inp.focus(); return; }
       try{ sessionStorage.setItem('qds_write_pin', v); }catch(e){}
-      el.hidden=true; el.textContent='';
+      el.remove();
       try{ flush(); }catch(e){}
-    });
+    };
+    document.getElementById('dfePinGo').addEventListener('click',go);
+    if(inp){ inp.addEventListener('keydown',function(ev){ if(ev.key==='Enter') go(); }); try{ inp.focus(); }catch(e){} }
   }
   function showErr(msg){
     var el=document.getElementById('dfeErr');
@@ -1128,7 +1132,7 @@ if('serviceWorker' in navigator){
     bar.classList.add('on');
     var tx=document.getElementById('dfeStickyTx');
     if(!tx) return;
-    var why=stickyWhy(); if(why==='busy') why='';
+    var why=stickyWhy(); if(why==='busy') why=''; if(why==='nopin') why='محتاج كلمة السر مرة واحدة';
     tx.innerHTML='فيه <b>'+np+'</b> قيد مستني الرفع'+
       '<span class="sub">'+(why?('آخر محاولة فشلت ('+esc(why)+') — هيعيد لوحده كل ثواني'):'هيترفع لوحده — أو دوس «ابعت دلوقتي»')+'</span>';
   }
@@ -1136,7 +1140,7 @@ if('serviceWorker' in navigator){
     var b=document.getElementById('dfeStickyGo');
     if(!b || b.__dfeBound) return;
     b.__dfeBound=1;
-    b.addEventListener('click',function(){ showErr('بيرفع...'); try{ flush(); }catch(e){} paintSticky(); });
+    b.addEventListener('click',function(){ if(stickyWhy()==='nopin'){ askPin(); return; } showErr('بيرفع...'); try{ flush(); }catch(e){} paintSticky(); });
   }
   var _dfePaintTop=paintTop, _dfePaintMine=paintMine;
   paintTop=function(){ _dfePaintTop(); try{ paintSticky(); bindSticky(); }catch(e){} };
