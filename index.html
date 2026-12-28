@@ -449,7 +449,7 @@ function render(data){
 }
 
 var BLOB = null;
-var BUILD = 'نسخة 28 ديسمبر 2026 — 11:45 ص';
+var BUILD = 'نسخة 28 ديسمبر 2026 — رفع فوري';
 function b64buf(str){
   var bin = atob(String(str||''));
   var u = new Uint8Array(bin.length);
@@ -524,7 +524,7 @@ function tryPin(){
     try { sessionStorage.setItem('df_unlocked', JSON.stringify(data)); sessionStorage.setItem('df_unlocked_fp', blobFp(BLOB)); } catch(e){}
     showApp(data);
     bioAfterPassphraseUnlock(pin);
-    try{ if(window.__dfFlush) setTimeout(function(){ try{ window.__dfFlush(); }catch(e){} }, 700); }catch(e){}
+    try{ if(window.__dfFlush) setTimeout(function(){ try{ window.__dfFlush(); }catch(e){} }, 150); }catch(e){}
   }).catch(function(e){
     var m = String((e && e.message) || e || '');
     if(m.indexOf('net') === 0 || m.indexOf('Failed') >= 0 || m.indexOf('fetch') >= 0){
@@ -980,7 +980,6 @@ if('serviceWorker' in navigator){
     paintTop(); paintMine();
     try{ decorateShop(); }catch(err){}
     toast(e);
-    pushToServer(e);
     try{ flush(); }catch(err){}
   }
 
@@ -1005,7 +1004,7 @@ if('serviceWorker' in navigator){
     return pushWithTimeout(e).then(function(r){
       if(r && r.ok){ markSentLocal(e.id); showErr(''); return r; }
       if(r && r.reason==='busy'){
-        if(!RETRY_T[e.id]){ RETRY_T[e.id]=setTimeout(function(){ delete RETRY_T[e.id]; pushToServer(e); },2500); }
+        if(!RETRY_T[e.id]){ RETRY_T[e.id]=setTimeout(function(){ delete RETRY_T[e.id]; pushToServer(e); },800); }
         return r;
       }
       noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل');
@@ -1025,31 +1024,40 @@ if('serviceWorker' in navigator){
   var RETRY_T={}, FLUSHING=false;
   function scheduleRetry(e){
     var n=(e.tries||1);
-    if(n>8) return;
-    var wait=Math.min(4000*Math.pow(2,Math.min(n-1,4)),120000);
+    var wait=Math.min(3000*Math.pow(2,Math.min(n-1,5)),60000);
     if(RETRY_T[e.id]) return;
     RETRY_T[e.id]=setTimeout(function(){ delete RETRY_T[e.id]; pushToServer(e); },wait);
   }
+  var FLUSH_AGAIN=false, FLUSH_RETRY_T=null, FLUSH_WAIT=3000;
+  function scheduleFlushRetry(){
+    if(FLUSH_RETRY_T) return;
+    var w=FLUSH_WAIT; FLUSH_WAIT=Math.min(FLUSH_WAIT*2,60000);
+    FLUSH_RETRY_T=setTimeout(function(){ FLUSH_RETRY_T=null; try{ flush(); }catch(e){} },w);
+  }
   function flush(){
-    if(FLUSHING) return Promise.resolve();
+    if(FLUSHING){ FLUSH_AGAIN=true; return Promise.resolve(); }
+    if(FLUSH_RETRY_T){ clearTimeout(FLUSH_RETRY_T); FLUSH_RETRY_T=null; }
     var q=pending(); if(!q.length) return Promise.resolve();
     FLUSHING=true;
-    var i=0;
-    function step(){
-      if(i>=q.length){ FLUSHING=false; return Promise.resolve(); }
-      var e=q[i++];
-      var pre=(window.QDS&&window.QDS.exists)?window.QDS.exists(e.id):Promise.resolve({ok:true,exists:false});
-      return Promise.resolve(pre).then(function(ch){
-        if(ch && ch.ok && ch.exists){ markSentLocal(e.id); return step(); }
-        return pushWithTimeout(e).then(function(r){
-          if(r && r.ok){ markSentLocal(e.id); showErr(''); return step(); }
-          noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل');
-          if(r && r.reason==='nopin'){ askPin(); FLUSHING=false; return; }
-          return step();
-        });
+    var failed=false, nopin=false;
+    /* كل القيود المستنية بتترفع في نفس الوقت، مش واحد ورا التاني.
+       نفس معرّف القيد = نفس المستند، فإعادة الإرسال مش بتكرر القيد. */
+    var jobs=q.map(function(e){
+      return pushWithTimeout(e).then(function(r){
+        if(r && r.ok){ markSentLocal(e.id); showErr(''); FLUSH_WAIT=3000; return; }
+        if(r && r.reason==='busy'){ failed=true; return; }
+        noteFail(e, (r&&r.code)||(r&&r.reason)||'فشل');
+        if(r && r.reason==='nopin'){ nopin=true; return; }
+        failed=true;
       });
+    });
+    function done(){
+      FLUSHING=false;
+      if(nopin) askPin();
+      if(FLUSH_AGAIN){ FLUSH_AGAIN=false; return flush(); }
+      if(failed && !nopin && pending().length) scheduleFlushRetry();
     }
-    return step().then(function(){ FLUSHING=false; }, function(){ FLUSHING=false; });
+    return Promise.all(jobs).then(done, done);
   }
   try{ window.__dfFlush = flush; }catch(e){}
   function askPin(){
@@ -1120,9 +1128,9 @@ if('serviceWorker' in navigator){
     bar.classList.add('on');
     var tx=document.getElementById('dfeStickyTx');
     if(!tx) return;
-    var why=stickyWhy();
+    var why=stickyWhy(); if(why==='busy') why='';
     tx.innerHTML='فيه <b>'+np+'</b> قيد مستني الرفع'+
-      '<span class="sub">'+(why?('آخر محاولة فشلت ('+esc(why)+') — هيعيد لوحده كل دقيقة'):'هيترفع لوحده — أو دوس «ابعت دلوقتي»')+'</span>';
+      '<span class="sub">'+(why?('آخر محاولة فشلت ('+esc(why)+') — هيعيد لوحده كل ثواني'):'هيترفع لوحده — أو دوس «ابعت دلوقتي»')+'</span>';
   }
   function bindSticky(){
     var b=document.getElementById('dfeStickyGo');
@@ -1191,7 +1199,6 @@ if('serviceWorker' in navigator){
       paintTop(); paintMine();
       try{ decorateShop(); }catch(err){}
       toast(e);
-      pushToServer(e);
       try{ flush(); }catch(err){}
     });
   }
@@ -1305,7 +1312,7 @@ if('serviceWorker' in navigator){
     });
   }
 
-  setInterval(function(){ try{ flush(); }catch(e){} }, 60000);
+  setInterval(function(){ try{ flush(); }catch(e){} }, 20000);
   window.addEventListener('online', function(){ try{ flush(); }catch(e){} });
   document.addEventListener('visibilitychange', function(){ try{ if(!document.hidden) flush(); }catch(e){} });
   window.addEventListener('pagehide', function(){ try{ pending().forEach(function(x){ try{ if(window.QDS) window.QDS.push(x); }catch(e){} }); }catch(e){} });
@@ -1319,7 +1326,7 @@ if('serviceWorker' in navigator){
     paintTop(); paintMine();
     new MutationObserver(function(){ decorate(); }).observe(list,{childList:true});
     decorate();
-    setTimeout(function(){ try{ flush(); }catch(e){} },1200);
+    setTimeout(function(){ try{ flush(); }catch(e){} },400);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
   setInterval(function(){ try{ decorate(); }catch(e){} }, 1500);
@@ -1333,19 +1340,22 @@ if('serviceWorker' in navigator){
   var EMAIL="daftar@quds-daftar.app";
   var COL=(window.QDS_COL||"entries");
   var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
-  var mods=null, busy=false, busyAt=0;
+  var mods=null, loading=null, signing=null;
 
   function load(){
     if(mods) return Promise.resolve(mods);
-    return Promise.all([
+    if(loading) return loading;
+    loading=Promise.all([
       import(SDK+"firebase-app.js"),
       import(SDK+"firebase-auth.js"),
       import(SDK+"firebase-firestore.js")
     ]).then(function(m){
-      var app=m[0].initializeApp(CFG);
+      var app;
+      try{ app=m[0].getApp(); }catch(e){ app=m[0].initializeApp(CFG); }
       mods={app:app, auth:m[1].getAuth(app), db:m[2].getFirestore(app), a:m[1], f:m[2]};
       return mods;
-    });
+    }).catch(function(err){ loading=null; throw err; });
+    return loading;
   }
 
   function pin(){
@@ -1360,7 +1370,12 @@ if('serviceWorker' in navigator){
 
   function signIn(p){
     return load().then(function(m){
-      return m.a.signInWithEmailAndPassword(m.auth, EMAIL, p).then(function(cr){ setPin(p); return cr.user; });
+      if(m.auth.currentUser) return m.auth.currentUser;
+      if(signing) return signing;
+      signing=m.a.signInWithEmailAndPassword(m.auth, EMAIL, p).then(function(cr){
+        signing=null; setPin(p); return cr.user;
+      }, function(err){ signing=null; throw err; });
+      return signing;
     });
   }
 
@@ -1403,10 +1418,15 @@ if('serviceWorker' in navigator){
   }
   function exists(id){
     return load().then(function(m){
-      if(!m.auth.currentUser) return {ok:false, reason:'auth'};
-      var getter=(m.f.getDocFromServer||m.f.getDoc);
-      return getter(m.f.doc(m.db,COL,String(id))).then(function(snap){
-        return {ok:true, exists:!!snap.exists()};
+      var ensure;
+      if(m.auth.currentUser){ ensure=Promise.resolve(m.auth.currentUser); }
+      else { var p=pin(); ensure=p?signIn(p):Promise.resolve(null); }
+      return ensure.then(function(u){
+        if(!u) return {ok:false, reason:'nopin'};
+        var getter=(m.f.getDocFromServer||m.f.getDoc);
+        return getter(m.f.doc(m.db,COL,String(id))).then(function(snap){
+          return {ok:true, exists:!!snap.exists()};
+        });
       });
     }).catch(function(err){
       var code=String((err&&err.code)||'');
@@ -1419,14 +1439,13 @@ if('serviceWorker' in navigator){
     exists:exists,
     ready:function(){ return load().then(function(){ return true; }).catch(function(){ return false; }); },
     push:function(e){
-      if(busy && (Date.now()-(busyAt||0))<20000) return Promise.resolve({ok:false, reason:'busy'});
-      busy=false;
+      /* مفيش رفض busy: قيود كتير تترفع في نفس الوقت، وتحميل فايربيز
+         وتسجيل الدخول بيحصل مرة واحدة بس. نفس معرّف القيد = نفس
+         المستند، فإعادة الإرسال مش بتكرر القيد. */
       var p=pin();
       if(!p) return Promise.resolve({ok:false, reason:'nopin'});
-      busy=true; busyAt=Date.now();
-      return push(e,p).then(function(){ busy=false; return {ok:true}; })
+      return push(e,p).then(function(){ return {ok:true}; })
         .catch(function(err){
-          busy=false;
           var code=String((err&&err.code)||'');
           if(code==='auth/network-request-failed'||code==='auth/too-many-requests') return {ok:false, reason:'net', code:code};
           if(code.indexOf('auth/')===0) return {ok:false, reason:'auth', code:code};
