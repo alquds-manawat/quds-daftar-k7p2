@@ -911,10 +911,25 @@ function dfInstantAdjust(data, entries, pub){
 }
 </script>
 <script>
+/* ===== إصلاح ٢٨ ديسمبر: قيود المنيو والقيود التجريبية مش قيود دفتر — متتحسبش في «نشر فوري» ===== */
+var DF_NOT_LEDGER_IDS={q7c5x:1,q7g5i:1,qtajv:1,quwvo:1,qztest1:1,qztestfail1:1,qc832:1,qc6iq:1,qh6t0:1,probeY1797795496234:1,probeP1797795808054:1,probeadd1797795814114:1,probeshopadd1797795814114:1,probeshoppay1797795814114:1,probeZpay11797796325905:1};
+function dfNotLedger(x){
+  var id=String((x&&x.id)||''), n=String((x&&x.name)||'');
+  if(DF_NOT_LEDGER_IDS[id]) return true;
+  if(n.indexOf('mnu|')===0) return true;
+  if(/^probe/i.test(n)||/^zz-?test/i.test(n)) return true;
+  if(n.indexOf('ZZDEL|')===0){
+    var parts=n.split('|'), real=parts.slice(2).join('|');
+    if(real.indexOf('mnu|')===0||/^probe/i.test(real)||/^zz-?test/i.test(real)) return true;
+  }
+  return false;
+}
 /* ===== قيود الدفتر: إضافة قيد من الصفحة (محلي + إرسال) ===== */
 (function(){
   var LS='df_entries_v1', entries=[];
   try{ entries=JSON.parse(localStorage.getItem(LS)||'[]')||[]; }catch(e){ entries=[]; }
+  /* إصلاح ٢٨ ديسمبر: امسح من الذاكرة المحلية أي قيد منيو أو تجربة اتسحب غلط */
+  try{ var _dfB=entries.length; entries=entries.filter(function(e){ return !dfNotLedger(e); }); if(entries.length!==_dfB){ try{ localStorage.setItem(LS,JSON.stringify(entries)); }catch(e){} } }catch(e){}
   function save(){ try{ localStorage.setItem(LS,JSON.stringify(entries)); }catch(e){} }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function num(n){ return Number(n||0).toLocaleString('en-US'); }
@@ -1484,6 +1499,7 @@ function dfInstantAdjust(data, entries, pub){
       entries.forEach(function(e){ byId[String(e.id)]=e; });
       r.entries.forEach(function(x){
         var id=String(x.id||''); if(!id||PUB[id]) return;
+        if(dfNotLedger(x)) return;
         if(byId[id]){ if(!byId[id].sent&&!byId[id].deleted){ byId[id].sent=true; changed=true; } return; }
         var type=x.type, name=String(x.name||''), amt=Number(x.amount)||0;
         if(name.indexOf('ZZDEL|')===0){
