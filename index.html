@@ -1220,7 +1220,7 @@ function dfNotLedger(x){
 
   var MINE_OPEN=false, MINE_ALL=false;
   function mineItem(e){
-    return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b>'+(isDelType(e.type)?'':(' · '+num(e.amount)+' ج.م'))+' · '+esc(e.at)+(e.sent?(' · اتبعت '+esc(e.sentAt||'')):' · لسه مستني')+(e.note?(' · '+esc(e.note)):'')+'</span>'+
+    return '<div class="it"><span>'+typeAr(e.type)+' · <b>'+esc(e.name)+'</b>'+(isDelType(e.type)?'':(' · '+num(e.amount)+' ج.م'))+' · '+esc(e.at)+(e.note?(' · '+esc(e.note)):'')+'</span>'+
       '<span class="acts">'+(e.sent?'':'<button type="button" data-retry="'+e.id+'">ابعت</button><button type="button" data-del="'+e.id+'">شيل</button>')+'</span></div>'+(e.sent?'':'<div class="dfe-note">لسه مستني — هيترفع لوحده'+((e.lastWhy)?(' · '+esc(e.lastWhy)):'')+'</div>');
   }
   function paintMine(){
@@ -1394,7 +1394,7 @@ function dfNotLedger(x){
       var mine=entries.filter(function(e){ return !e.deleted && e.name===name && (e.type==='shop_add'||e.type==='shop_pay'); });
       var det=document.createElement('div'); det.className='dfe-shop-det';
       det.innerHTML='<button type="button" class="dfe-shop-detb">تفاصيل الحركات ('+mine.length+') ▾</button><div class="dfe-shop-list" hidden>'+
-        (mine.length?mine.map(function(e){ return '<div class="it"><span>'+typeAr(e.type)+' · '+(isDelType(e.type)?'':(num(e.amount)+' ج.م · '))+esc(e.at)+(e.note?(' · '+esc(e.note)):'')+(e.sent?' · اتبعت':' · لسه مستني')+'</span></div>'; }).join(''):'<div class="dfe-note">مفيش حركات مسجلة من هنا</div>')+
+        (mine.length?mine.map(function(e){ return '<div class="it"><span>'+typeAr(e.type)+' · '+(isDelType(e.type)?'':(num(e.amount)+' ج.م · '))+esc(e.at)+(e.note?(' · '+esc(e.note)):'')+'</span></div>'; }).join(''):'<div class="dfe-note">مفيش حركات مسجلة من هنا</div>')+
         '</div>';
       det.querySelector('.dfe-shop-detb').addEventListener('click',function(){ var l=det.querySelector('.dfe-shop-list'); l.hidden=!l.hidden; });
       row.appendChild(det);
@@ -1467,11 +1467,30 @@ function dfNotLedger(x){
       box.querySelector('[data-act=pay]').addEventListener('click',function(){ openPanel(name,'pay',card); });
       box.querySelector('[data-act=add]').addEventListener('click',function(){ openPanel(name,'add',card); });
       box.querySelector('[data-act=del]').addEventListener('click',function(){ askDelete(name,'person',card,null); });
-      var mine=entries.filter(function(e){ return !e.deleted && e.name===name; });
+      var mine=entries.filter(function(e){ return !e.deleted && !isDelType(e.type) && e.name===name && !PUB[String(e.id)]; });
       if(mine.length){
-        var mm=document.createElement('div'); mm.className='dfe-mine';
-        mm.innerHTML=mine.slice(0,6).map(function(e){ return '<div class="it"><span>'+typeAr(e.type)+' · '+(isDelType(e.type)?'':(num(e.amount)+' · '))+esc(e.at)+(e.sent?' · اتبعت':'')+'</span></div>'; }).join('');
-        card.appendChild(mm);
+        var wrap=card.querySelector('.df-entries-wrap'), ul=wrap?wrap.querySelector('.df-entries'):null, more=card.querySelector('.df-more');
+        if(!ul){
+          ul=document.createElement('ul'); ul.className='df-entries';
+          if(wrap){ wrap.appendChild(ul); }
+          else {
+            var nw=document.createElement('div'); nw.className='df-entries-wrap'; nw.appendChild(ul);
+            var nb=document.createElement('button'); nb.type='button'; nb.className='df-more';
+            nb.innerHTML='<span>تفاصيل الحركات (0)</span><span class="df-chev">▾</span>';
+            nb.addEventListener('click',function(){ var nx=nb.getAttribute('aria-expanded')!=='true'; nb.setAttribute('aria-expanded',nx?'true':'false'); nw.hidden=!nx; });
+            card.appendChild(nb); card.appendChild(nw); more=nb;
+          }
+        }
+        var anchor=ul.firstChild;
+        mine.forEach(function(e){
+          var dayTxt=e.day?String(e.day):(String(e.at||'').split(' ')[0]||'');
+          var noteTxt=e.note?String(e.note):typeAr(e.type);
+          var li=document.createElement('li');
+          li.innerHTML='<div class="df-entry-main">'+(dayTxt?'<span class="df-day">'+esc(dayTxt)+'</span>':'')+'<span class="df-note">'+esc(noteTxt)+'</span></div>'+
+            '<div class="df-entry-amt"><span class="df-amt">'+num(e.amount)+'</span></div>';
+          ul.insertBefore(li, anchor);
+        });
+        if(more){ var sp=more.querySelector('span'); if(sp) sp.textContent='تفاصيل الحركات ('+num(ul.children.length)+')'; }
       }
     });
     /* ترتيب الأكبر الأول على الرقم الوقتي، بس لو الترتيب اتغير فعلًا */
